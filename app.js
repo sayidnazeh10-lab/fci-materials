@@ -34,10 +34,45 @@ function normOneItem(i){
   o.type=String(o.type||'').trim();
   if(!TYPES.includes(o.type))o.type='محاضرات';
   o.subject=String(o.subject||'').trim();
+  o._rawSubject=o.subject;
   o.title=String(o.title||'').trim();
   return o;
 }
-const fixItems=a=>(a||[]).map(normOneItem);
+function subjKey(s){
+  return String(s||'').trim().toLowerCase()
+    .replace(/[\u064B-\u065F\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[-_/\\|.,:;()\[\]]+/g,' ')
+    .split(/\s+/).filter(Boolean)
+    .map(w=>(w.indexOf('ال')===0&&w.length>3)?w.slice(2):w)
+    .join(' ');
+}
+function subjSpellingScore(s){
+  let sc=0;
+  const hamza=String(s||'').match(/[أإآ]/g);if(hamza)sc+=hamza.length*3;
+  const taa=String(s||'').match(/ة(?=\s|$)/g);if(taa)sc+=taa.length*3;
+  const al=String(s||'').match(/(?:^|\s)ال/g);if(al)sc+=al.length;
+  return sc;
+}
+function fixItems(a){
+  const list=(a||[]).map(normOneItem);
+  const groups={};
+  list.forEach(o=>{
+    if(!o||!o.subject)return;
+    const k=[o.track,o.dept,o.level,o.semester,subjKey(o.subject)].join('|');
+    const g=groups[k]=groups[k]||{counts:{},items:[]};
+    g.counts[o.subject]=(g.counts[o.subject]||0)+1;
+    g.items.push(o);
+  });
+  Object.keys(groups).forEach(k=>{
+    const g=groups[k],names=Object.keys(g.counts);
+    if(names.length<2)return;
+    names.sort((x,y)=>(subjSpellingScore(y)-subjSpellingScore(x))||(g.counts[y]-g.counts[x])||(y.length-x.length));
+    const best=names[0];
+    g.items.forEach(o=>{o.subject=best});
+  });
+  return list;
+}
 const LEVELS=['الفرقة الأولى','الفرقة الثانية','الفرقة الثالثة','الفرقة الرابعة'];
 const TYPES=['محاضرات','سكاشن','ملخصات','امتحانات سابقة','تكليفات'];
 const WEEKS=['عام',...Array.from({length:16},(_,i)=>'الأسبوع '+(i+1)),'ميدتيرم','فاينال'];
@@ -1289,11 +1324,38 @@ async function smartPaste(){
 $('addLink').addEventListener('input',()=>{clearTimeout(LI_T);LI_T=setTimeout(smartPaste,600)});
 $('addLink').addEventListener('keydown',e=>{if(e.key==='Enter')saveMaterial()});
 let SUBS=[];
+let _SUB_MERGE_PLAN=[];
 function openSubjects(){
   const g={};
-  getDB().forEach(i=>{const k=[i.track,i.dept,i.level,i.semester,i.subject].join('|'),o=g[k]=g[k]||{i,ids:[],doc:''};o.ids.push(i.id);if(i.doctor)o.doc=i.doctor});
+  _SUB_MERGE_PLAN=[];
+  getDB().forEach(i=>{
+    const k=[i.track,i.dept,i.level,i.semester,i.subject].join('|');
+    const o=g[k]=g[k]||{i,ids:[],doc:'',dirtyIds:[],variants:new Set()};
+    o.ids.push(i.id);
+    if(i.doctor)o.doc=i.doctor;
+    if(i._rawSubject)o.variants.add(i._rawSubject);
+    if(i._rawSubject&&i._rawSubject!==i.subject&&(OWNER||i.by===ME))o.dirtyIds.push(i.id);
+  });
   SUBS=Object.keys(g).map(k=>g[k]).sort((a,b)=>String(a.i.level).localeCompare(String(b.i.level),'ar')||String(a.i.subject).localeCompare(String(b.i.subject),'ar'));
-  tool(`<h3>📚 إدارة المواد</h3><p style="font-size:12px;margin:0 0 8px">غيّر اسم مادة في كل ملفاتها بضغطة، أو اكتب اسم الدكتور لكل الملفات. لو كتبت اسم مادة موجودة في نفس المسار هتتدمج معاها.</p>${SUBS.map((o,n)=>`<div class="ev"><div><b>${esc(o.i.subject)}</b> <small>(${o.ids.length} ملف)</small><br><small>${esc(o.i.level)} • ${esc(o.i.dept)} • ${esc(o.i.semester)}${o.doc?' • 👨‍🏫 '+esc(o.doc):''}</small></div><div class="action-links"><button class="btn sm" onclick="subRename(${n})">✏️ الاسم</button><button class="btn sm" onclick="subDoctor(${n})" aria-label="الدكتور">👨‍🏫</button><button class="btn btn-ghost sm" onclick="openSubQr(${n})" aria-label="QR">📱</button></div></div>`).join('')||'<p>مفيش مواد.</p>'}`);
+  SUBS.forEach(o=>{if(o.dirtyIds.length)_SUB_MERGE_PLAN.push({subject:o.i.subject,ids:o.dirtyIds})});
+  const dirtyTotal=_SUB_MERGE_PLAN.reduce((a,x)=>a+x.ids.length,0);
+  const mergeBanner=dirtyTotal?`<div class="jump-banner" style="margin-bottom:10px"><div><b>🪄 تم اكتشاف أسماء متشابهة (${dirtyTotal} ملف)</b><br><small>تم دمجهم تلقائياً في العرض، واضغط الزرار لتوحيدهم نهائياً في Google Sheets.</small></div><button type="button" class="btn btn-success sm" onclick="unifySimilarSubjectsInDb()">✨ توحيد الكل في الشيت</button></div>`:'';
+  tool(`<h3>📚 إدارة المواد</h3>${mergeBanner}<p style="font-size:12px;margin:0 0 8px">غيّر اسم مادة في كل ملفاتها بضغطة، أو اكتب اسم الدكتور لكل الملفات. لو كتبت اسم مادة موجودة في نفس المسار هتتدمج معاها.</p>${SUBS.map((o,n)=>`<div class="ev"><div><b>${esc(o.i.subject)}</b> <small>(${o.ids.length} ملف)</small>${o.variants.size>1?`<br><small style="color:var(--accent)">كان لها أسماء متعددة: ${esc(Array.from(o.variants).join(' / '))}</small>`:''}<br><small>${esc(o.i.level)} • ${esc(o.i.dept)} • ${esc(o.i.semester)}${o.doc?' • 👨‍🏫 '+esc(o.doc):''}</small></div><div class="action-links"><button class="btn sm" onclick="subRename(${n})">✏️ الاسم</button><button class="btn sm" onclick="subDoctor(${n})" aria-label="الدكتور">👨‍🏫</button><button class="btn btn-ghost sm" onclick="openSubQr(${n})" aria-label="QR">📱</button></div></div>`).join('')||'<p>مفيش مواد.</p>'}`);
+}
+async function unifySimilarSubjectsInDb(){
+  if(!_SUB_MERGE_PLAN.length)return;
+  const total=_SUB_MERGE_PLAN.reduce((a,x)=>a+x.ids.length,0);
+  if(!(await askConfirm('توحيد أسماء المواد المتشابهة نهائياً لـ '+total+' ملف في Google Sheets؟')))return;
+  let fixed=0;
+  for(const grp of _SUB_MERGE_PLAN){
+    for(let i=0;i<grp.ids.length;i+=250){
+      const chunk=grp.ids.slice(i,i+250);
+      const res=await act('bulkedit',{ids:chunk,fields:{subject:grp.subject}});
+      if(res)fixed+=chunk.length;
+    }
+  }
+  toast('تم توحيد أسماء '+fixed+' ملف نهائياً في قاعدة البيانات ✅');
+  openSubjects();
 }
 async function subRename(n){const o=SUBS[n],v=await askPrompt('✏️ الاسم الجديد للمادة',o.i.subject,'اكتب اسم المادة...');if(v===null||!v.trim()||v.trim()===o.i.subject)return;if(await act('bulkedit',{ids:o.ids,fields:{subject:v.trim()}}))openSubjects()}
 async function subDoctor(n){const o=SUBS[n],v=await askPrompt('👨‍🏫 اسم الدكتور لكل ملفات المادة',o.doc,'اكتب اسم الدكتور...');if(v===null)return;if(await act('bulkedit',{ids:o.ids,fields:{doctor:v.trim()}}))openSubjects()}
@@ -2052,24 +2114,59 @@ function getPathDriveFiles(){
     const mine=items.filter(i=>i.track===p.track&&i.level===p.level&&i.semester===p.semester&&(i.dept===p.dept||i.dept==='مشترك'||unified));
     if(mine.length)items=mine;
   }
-  return items.slice().sort((a,b)=>a.subject.localeCompare(b.subject,'ar')||a.title.localeCompare(b.title,'ar',{numeric:true})).slice(0,120);
+  return items.slice().sort((a,b)=>a.subject.localeCompare(b.subject,'ar')||a.title.localeCompare(b.title,'ar',{numeric:true}));
 }
+
+function buildGroupedFileOptions(files,focusSubj){
+  const bySub={};
+  files.forEach(m=>{
+    const s=m.subject||'عام';
+    (bySub[s]=bySub[s]||[]).push(m);
+  });
+  const fKey=focusSubj?subjKey(focusSubj):'';
+  const subs=Object.keys(bySub).sort((a,b)=>{
+    if(fKey){
+      const am=subjKey(a)===fKey||(subjKey(a).indexOf(fKey)>-1)?1:0;
+      const bm=subjKey(b)===fKey||(subjKey(b).indexOf(fKey)>-1)?1:0;
+      if(am!==bm)return bm-am;
+    }
+    return a.localeCompare(b,'ar');
+  });
+  return subs.map(s=>{
+    const list=bySub[s];
+    const isHit=fKey&&(subjKey(s)===fKey||subjKey(s).indexOf(fKey)>-1);
+    const lbl=(isHit?'⭐ ':'📚 ')+s+' ('+list.length+' ملف)';
+    return `<optgroup label="${esc(lbl)}">${list.map(m=>`<option value="${safeId(m.id)}">${esc(m.title)} (${esc(m.type)})</option>`).join('')}</optgroup>`;
+  }).join('');
+}
+
+const AI_PICKER_PAIRS=[
+  ['aiChatFileSel','aiTutorSubj','📄 بدون ملف مرفق (اسأل بحرية أو اختار محاضرة من مسارك)'],
+  ['aiSumFileSel','aiSumSubj','📄 اختار ملف محاضرة من مسارك (أو ارفع ملف / الصق نص)'],
+  ['aiFcFileSel','aiFcSubj','📄 اختار ملف محاضرة من مسارك (أي صيغة)'],
+  ['aiQuizFileSel','aiQuizSubj','📄 اختار ملف محاضرة من مسارك (أي صيغة)']
+];
 
 function populateAiFilePickers(){
   const files=getPathDriveFiles();
-  const optsHtml=files.map(m=>`<option value="${safeId(m.id)}">${esc(m.subject)} — ${esc(m.title)} (${esc(m.type)})</option>`).join('');
-  [
-    ['aiChatFileSel','📄 بدون ملف مرفق (اسأل بحرية أو اختار محاضرة من مسارك)'],
-    ['aiSumFileSel','📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)'],
-    ['aiFcFileSel','📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)'],
-    ['aiQuizFileSel','📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)']
-  ].forEach(([id,defLbl])=>{
-    const el=$(id);if(!el)return;
+  AI_PICKER_PAIRS.forEach(([selId,subjId,defLbl])=>{
+    const el=$(selId);if(!el)return;
     const prev=el.value;
-    el.innerHTML=`<option value="">${defLbl}</option>${optsHtml}`;
+    const focus=$(subjId)?$(subjId).value.trim():'';
+    el.innerHTML=`<option value="">${defLbl}</option>${buildGroupedFileOptions(files,focus)}`;
     if(prev&&Array.from(el.options).some(o=>o.value===prev))el.value=prev;
   });
 }
+
+AI_PICKER_PAIRS.forEach(([selId,subjId,defLbl])=>{
+  const inp=$(subjId);if(!inp)return;
+  inp.addEventListener('input',debounce(()=>{
+    const el=$(selId);if(!el)return;
+    const prev=el.value;
+    el.innerHTML=`<option value="">${defLbl}</option>${buildGroupedFileOptions(getPathDriveFiles(),inp.value.trim())}`;
+    if(prev&&Array.from(el.options).some(o=>o.value===prev))el.value=prev;
+  },180));
+});
 
 function switchAiTab(tab){
   activeAiTab=tab||'tutor';
@@ -2103,6 +2200,7 @@ function openAiForSubject(sub,tab){
     if($('aiTutorContextBadge'))$('aiTutorContextBadge').style.display='none';
     if($('aiTutorPrompt'))$('aiTutorPrompt').focus();
   }
+  populateAiFilePickers();
 }
 
 /* ===== 1. شات المذاكرة الذكي المتعدد + إرفاق الصور + قراءة ملفات درايف ===== */
