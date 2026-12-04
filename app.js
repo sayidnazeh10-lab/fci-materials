@@ -808,28 +808,24 @@ function render(){
       const chips=availTypes.map(t=>`<span class="sub-chip">${TYPE_ICONS[t]||'📁'} ${esc(t)} (${g[sub][t].length})</span>`).join('');
       return `<div class="material-card"><button class="subject-btn" data-act="tog" data-s="${esc(sub)}"><div class="sl"><span class="fav-btn ${favs.includes(sub)?'active':''}" data-act="fav" data-s="${esc(sub)}" role="button" aria-label="تثبيت">⭐</span><span class="fav-btn" data-act="sharesub" data-s="${esc(sub)}" role="button" aria-label="مشاركة المادة" style="font-size:18px">🔗</span><span>📚 ${esc(sub)}${doc?` <small style="font-weight:normal;opacity:.85;margin-right:6px">👨‍🏫 ${esc(doc)}</small>`:''}</span></div><span><span class="prog">${dn}/${items.length}</span>▼</span></button><div class="sub-mini-pbar"><i style="width:${pct}%"></i></div>${chips?`<div class="sub-card-chips">${chips}</div>`:''}</div>`;
     }
-    const subTip=findSubjectTip(sub),subQuizzes=getSubjectQuizzes(sub),subQa=getSubjectQa(sub);
+    const subTip=findSubjectTip(sub),subQuizzes=getSubjectQuizzes(sub);
     let h=`<div class="material-card"><button class="subject-btn" data-act="tog" data-s="${esc(sub)}"><div class="sl"><span class="fav-btn ${favs.includes(sub)?'active':''}" data-act="fav" data-s="${esc(sub)}" role="button" aria-label="تثبيت">⭐</span><span class="fav-btn" data-act="sharesub" data-s="${esc(sub)}" role="button" aria-label="مشاركة المادة" style="font-size:18px">🔗</span><span>📚 ${esc(sub)}${doc?` <small style="font-weight:normal;opacity:.85;margin-right:6px">👨‍🏫 ${esc(doc)}</small>`:''}</span></div><span><span class="prog">${dn}/${items.length}</span><span class="sub-close-pill" data-act="closeSub" role="button" aria-label="إغلاق المادة">✕ إغلاق</span></span></button><div class="subject-content"><div class="pbar"><i style="width:${pct}%"></i></div>`;
-    h+=`<div class="sub-tools-bar"><button type="button" class="btn sm" data-act="aiSub" data-s="${esc(sub)}">🤖 اسأل Gemini Pro عن المادة</button><button type="button" class="btn btn-warning sm" data-act="aiQuizSub" data-s="${esc(sub)}">⚡ ولّد كويز MCQ</button>${isAdmin?`<button type="button" class="btn btn-ghost sm" data-act="tipEdit" data-s="${esc(sub)}">💡 ${subTip?'تعديل دليل المذاكرة':'أضف نصيحة الدفعات الأكبر'}</button>`:''}</div>`;
+    h+=`<div class="sub-tools-bar"><button type="button" class="btn sm" data-act="aiSub" data-s="${esc(sub)}">💬 شات AI للمادة</button><button type="button" class="btn btn-warning sm" data-act="aiSumSub" data-s="${esc(sub)}">🧾 ملخص ليلة الامتحان</button><button type="button" class="btn btn-success sm" data-act="aiFcSub" data-s="${esc(sub)}">🃏 بطاقات مراجعة</button><button type="button" class="btn btn-ghost sm" data-act="aiQuizSub" data-s="${esc(sub)}">⚡ كويز MCQ</button>${isAdmin?`<button type="button" class="btn btn-ghost sm" data-act="tipEdit" data-s="${esc(sub)}">💡 ${subTip?'تعديل النصيحة':'أضف نصيحة مذاكرة'}</button>`:''}</div>`;
     if(subTip){
       h+=`<details class="senior-tip-box"><summary style="cursor:pointer;font-weight:800">💡 إزاي تذاكر «${esc(sub)}»؟ — نصائح الدفعات الأكبر</summary><div style="margin-top:8px;white-space:pre-line;line-height:1.75">${esc(subTip.guide)}</div>${subTip.resources?`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-strong)"><b>📺 أفضل القنوات والمراجع:</b><div style="white-space:pre-line;margin-top:4px">${esc(subTip.resources)}</div></div>`:''}</details>`;
     }
-    const isSpecialTab=(activeType==='__qa__'||activeType==='__quiz__');
-    const focusedType=isSpecialTab?activeType:((activeType&&TYPES.includes(activeType))?activeType:((TF&&TYPES.includes(TF))?TF:(availTypes.length===1?availTypes[0]:null)));
+    const focusedType=(activeType==='__quiz__')?'__quiz__':((activeType&&TYPES.includes(activeType))?activeType:((TF&&TYPES.includes(TF))?TF:(availTypes.length===1?availTypes[0]:null)));
     h+=`<div class="cat-tabs" role="tablist">`+TYPES.map(t=>{
       const cnt=(g[sub][t]||[]).length,on=focusedType===t;
       return `<button type="button" role="tab" aria-selected="${on}" class="cat-tab${on?' active':''}${!cnt?' empty':''}" data-act="togType" data-s="${esc(t)}"><span>${TYPE_ICONS[t]||'📁'}</span><span>${esc(t)}</span><span class="cat-count">${cnt}</span></button>`;
-    }).join('')+`<button type="button" role="tab" aria-selected="${focusedType==='__quiz__'}" class="cat-tab${focusedType==='__quiz__'?' active':''}${!subQuizzes.length?' empty':''}" data-act="togType" data-s="__quiz__"><span>🧪</span><span>اختبارات MCQ</span><span class="cat-count">${subQuizzes.length}</span></button><button type="button" role="tab" aria-selected="${focusedType==='__qa__'}" class="cat-tab${focusedType==='__qa__'?' active':''}" data-act="togType" data-s="__qa__"><span>💬</span><span>أسئلة Q&amp;A</span><span class="cat-count">${subQa.length}</span></button></div>`;
-    if(focusedType==='__qa__'){
-      return h+renderSubjectQaPanel(sub)+'</div></div>';
-    }
+    }).join('')+`<button type="button" role="tab" aria-selected="${focusedType==='__quiz__'}" class="cat-tab${focusedType==='__quiz__'?' active':''}${!subQuizzes.length?' empty':''}" data-act="togType" data-s="__quiz__"><span>🧪</span><span>اختبارات MCQ</span><span class="cat-count">${subQuizzes.length}</span></button></div>`;
     if(focusedType==='__quiz__'){
       const scores=ld('fci_quiz_scores',{});
       const qHtml=subQuizzes.length?subQuizzes.map(qz=>`<div class="ev"><div><b>🧪 ${esc(qz.title)}</b> ${scores[qz.id]!=null?`<span class="badge-soft badge-ok">أعلى درجة: ${scores[qz.id]}%</span>`:''}<br><small>${(qz.questions||[]).length} سؤال • ⏱ ${qz.minutes||10} دقيقة</small></div><button type="button" class="btn sm" onclick="startSavedQuiz('${safeId(qz.id)}')">▶ ابدأ الاختبار</button></div>`).join(''):`<div class="cat-empty-hint">مفيش اختبارات محفوظة في المادة دي لسه — تقدر تولّد كويز فوري بالذكاء الاصطناعي من الزرار اللي فوق ⚡</div>`;
       return h+qHtml+'</div></div>';
     }
     if(!focusedType){
-      h+=`<div class="cat-empty-hint">اضغط على القسم (محاضرات، سكاشن، ملخصات، امتحانات سابقة، تكليفات، اختبارات MCQ، أو أسئلة Q&amp;A) لعرضه</div>`;
+      h+=`<div class="cat-empty-hint">اضغط على القسم (محاضرات، سكاشن، ملخصات، امتحانات سابقة، تكليفات، أو اختبارات MCQ) لعرض ملفاته</div>`;
       return h+'</div></div>';
     }
     const list=(g[sub][focusedType]||[]).slice().sort((a,b)=>(WEEKS.indexOf(a.week)-WEEKS.indexOf(b.week))||a.title.localeCompare(b.title,'ar',{numeric:true}));
@@ -848,6 +844,7 @@ function render(){
 <button class="done-btn ${dn2?'on':''}" data-act="done" data-id="${mid}" aria-label="تم">✔</button>
 <button class="report-btn" data-act="rep" data-id="${mid}" aria-label="إبلاغ">⚠</button>
 <button class="open-btn" data-act="read" data-id="${mid}" aria-label="قراءة">📖</button>
+<button class="ai-mini-btn" data-act="aifile" data-id="${mid}" title="تلخيص المحاضرة بالذكاء الاصطناعي" aria-label="تلخيص AI">✨ لخّصه</button>
 <button class="note-btn save-btn ${savedIds.indexOf(m.id)>-1?'on':''}" data-act="save" data-id="${mid}" aria-label="حفظ">🔖</button>
 <button class="note-btn ${notes[m.id]?'on':''}" data-act="note" data-id="${mid}" aria-label="ملاحظة">📝</button>
 <button class="share-btn" data-act="share" data-id="${mid}" aria-label="مشاركة">🔗</button>
@@ -869,7 +866,7 @@ function toggleIn(arr,v,key){const i=arr.indexOf(v);i>-1?arr.splice(i,1):arr.pus
 
 /* ===== الاتصال بـ Google Sheets API ===== */
 const API='https://script.google.com/macros/s/AKfycbyS2hyRuwqBDB5IXxlyCqM2Kzqb-j6jBDpmxlS7T4_ho1Gn1o7xSEttfcqIb1ZuthxrdQ/exec';
-let DB=fixItems(ld('fci_db',[])),REPS=[],ANN=ld('fci_ann',''),TOK='',ME='',OWNER=false,EVENTS=ld('fci_ev',[]),SCHED=ld('fci_sched',[]),QUIZZES=ld('fci_quizzes',[]),QA_LIST=ld('fci_qa',[]),TIPS=ld('fci_tips',[]),ROADMAP=ld('fci_roadmap',[]),AI_ENABLED=false,AI_MODEL='';
+let DB=fixItems(ld('fci_db',[])),REPS=[],ANN=ld('fci_ann',''),TOK='',ME='',OWNER=false,EVENTS=ld('fci_ev',[]),SCHED=ld('fci_sched',[]),QUIZZES=ld('fci_quizzes',[]),TIPS=ld('fci_tips',[]),AI_ENABLED=false,AI_MODEL='';
 const hasApi=()=>/^https?:/.test(API);
 async function api(a,d={}){
   if(!hasApi())throw new Error('حط رابط الـ API في أول السكريبت');
@@ -904,9 +901,7 @@ function syncLocalAdminCounts(counts){
 function apply(j){
   if(!j||!j.items)return;DB=fixItems(j.items);REPS=j.reports||[];ANN=j.ann||'';EVENTS=j.events||EVENTS;sv('fci_ev',EVENTS);SCHED=j.schedule||SCHED;sv('fci_sched',SCHED);sv('fci_db',DB);sv('fci_ann',ANN);
   if(Array.isArray(j.quizzes)){QUIZZES=j.quizzes;sv('fci_quizzes',QUIZZES)}
-  if(Array.isArray(j.qa)){QA_LIST=j.qa;sv('fci_qa',QA_LIST)}
   if(Array.isArray(j.tips)){TIPS=j.tips;sv('fci_tips',TIPS)}
-  if(Array.isArray(j.roadmap)){ROADMAP=j.roadmap;sv('fci_roadmap',ROADMAP)}
   if(typeof j.aiEnabled==='boolean')AI_ENABLED=j.aiEnabled;
   if(typeof j.aiModel==='string')AI_MODEL=j.aiModel;
   if(j.counts)syncLocalAdminCounts(j.counts);
@@ -1130,9 +1125,11 @@ $('cards').addEventListener('click',e=>{
   if(a==='view'||a==='dl'){trackRecent(id);api('bump',{id,f:a==='dl'?'downloads':'views'}).catch(()=>{});return}
   if(a==='doneAllCat'){e.stopPropagation();return toggleAllCategoryDone(s,el.dataset.t)}
   if(a==='aiSub'){e.stopPropagation();return openAiForSubject(s,'tutor')}
-  if(a==='aiQuizSub'){e.stopPropagation();return openAiForSubject(s,'quiz')}
+  if(a==='aiSumSub'){e.stopPropagation();return openAiForSubject(s,'summary')}
+  if(a==='aiFcSub'){e.stopPropagation();return openAiForSubject(s,'flashcards')}
+  if(a==='aiQuizSub'){e.stopPropagation();return openAiForSubject(s,'quizzes')}
+  if(a==='aifile'){e.stopPropagation();return openCheatSheetForFile(id)}
   if(a==='tipEdit'){e.stopPropagation();return openTipEditor(s)}
-  if(a==='qaAsk'){e.stopPropagation();return submitQaQuestion(s)}
   if(a==='closeSub'){e.stopPropagation();activeSub=null;activeType=null;return render()}
   if(a==='closeType'){e.stopPropagation();activeType=null;if(TF){TF='';$('typeFilter').value=''}return render()}
   if(a==='togType'){e.stopPropagation();if(TF&&TF!==s){TF='';$('typeFilter').value=''}activeType=(activeType===s)?null:s;return render()}
@@ -1598,10 +1595,10 @@ function openMenu(){
     ['🗓','الجدول الدراسي ومتتبع الغياب','closeModal(\'toolModal\');switchMainView(\'scheduleView\')'],
     ['🧮','حاسبة المعدل التراكمي والدرجات','closeModal(\'toolModal\');switchMainView(\'gpaView\')'],
     ['⏱️','إدارة التسليمات ومؤقت المذاكرة','closeModal(\'toolModal\');switchMainView(\'studyView\')'],
-    ['🤖','المساعد الذكي (Gemini Pro)','closeModal(\'toolModal\');switchMainView(\'aiView\');switchAiTab(\'tutor\')'],
-    ['🧪','بنك الاختبارات ومولّد MCQ','closeModal(\'toolModal\');switchMainView(\'aiView\');switchAiTab(\'quizzes\')'],
-    ['🏆','لوحة شرف المساهمين','closeModal(\'toolModal\');switchMainView(\'aiView\');switchAiTab(\'leaderboard\')'],
-    ['🗺️','خريطة المقررات والمتطلبات','closeModal(\'toolModal\');switchMainView(\'aiView\');switchAiTab(\'roadmap\')'],
+    ['💬','شات المذاكرة الذكي + حل صور','closeModal(\'toolModal\');switchMainView(\'aiView\');switchAiTab(\'tutor\')'],
+    ['🧾','ملخص ليلة الامتحان وورقة القوانين','closeModal(\'toolModal\');switchMainView(\'aiView\');switchAiTab(\'summary\')'],
+    ['🃏','بطاقات المراجعة التفاعلية','closeModal(\'toolModal\');switchMainView(\'aiView\');switchAiTab(\'flashcards\')'],
+    ['🧪','الاختبارات التفاعلية ومولّد MCQ','closeModal(\'toolModal\');switchMainView(\'aiView\');switchAiTab(\'quizzes\')'],
     ['🔍','بحث في كل الملفات','openGlobalSearch()'],['🗓','خطة مذاكرة ذكية','openPlanner()'],['➕','ساهم بملف','openContribute()'],['☁️','مزامنة بياناتي','openSync()'],['🔖','المحفوظات','openSaved()'],['📆','تصدير المواعيد للتقويم','exportIcs()'],['💬','طلب مادة / اقتراح للإدارة','openReq()'],
     ['📱','مشاركة الموقع بكود QR','openQrModal()'],
     ['📲','تثبيت التطبيق على الهاتف','openInstall()']
@@ -1998,11 +1995,17 @@ if(document.readyState==='loading'){
 }
 window.addEventListener('load',bootApp);
 /* ==========================================================================
-   v13 AI Campus Edition: Gemini Pro Tutor, Interactive MCQ Quiz Bank,
-   Contributors Leaderboard, Course Roadmap, Senior Tips & Q&A Forum
+   v15 Smart AI Study Suite: Multi-Turn AI Chat + Image Solver + Drive PDF
+   Cheat Sheet + 3D Flip Flashcards + MCQ Quiz Bank + Auto-Fallback Engine
    ========================================================================== */
 let activeAiTab='tutor';
+let _aiChatHistory=[];
+let _pendingAiImage=null;
+let _lastCheatSheetText='';
 let _activeQuiz=null,_quizAnswers={},_quizSubmitted=false,_quizTimer=null,_quizSecLeft=0,_lastGeneratedQuiz=null;
+let fcDecks=sanitizeLocalArr(ld('fci_flashcards',[]),'fcd_');
+let _fcActiveDeckId=fcDecks[0]?fcDecks[0].id:'';
+let _fcIdx=0,_fcFlipped=false,_fcOnlyReview=false;
 
 function formatAiText(raw){
   let s=esc(String(raw||''));
@@ -2015,92 +2018,449 @@ function formatAiText(raw){
   s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
   s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
   s=s.replace(/^###\s+(.+)$/gm,'<h4 style="margin:10px 0 4px">$1</h4>');
+  s=s.replace(/^##\s+(.+)$/gm,'<h4 style="margin:10px 0 4px;color:var(--brand)">$1</h4>');
   s=s.replace(/^[-*]\s+(.+)$/gm,'• $1');
   s=s.replace(/\n/g,'<br>');
   blocks.forEach((b,i)=>{s=s.replace(`@@CODEBLK${i}@@`,b)});
   return s;
 }
 
+function getPathDriveFiles(){
+  const p=userPath;
+  let items=pubItems();
+  if(p&&p.track&&p.level&&p.semester){
+    const unified=p.track==='عام'&&p.dept==='مشترك'&&COMMON_LEVELS.indexOf(p.level)>-1;
+    const mine=items.filter(i=>i.track===p.track&&i.level===p.level&&i.semester===p.semester&&(i.dept===p.dept||i.dept==='مشترك'||unified));
+    if(mine.length)items=mine;
+  }
+  return items.slice().sort((a,b)=>a.subject.localeCompare(b.subject,'ar')||a.title.localeCompare(b.title,'ar',{numeric:true})).slice(0,120);
+}
+
+function populateAiFilePickers(){
+  const files=getPathDriveFiles();
+  const optsHtml=files.map(m=>`<option value="${safeId(m.id)}">${esc(m.subject)} — ${esc(m.title)} (${esc(m.type)})</option>`).join('');
+  [
+    ['aiChatFileSel','📄 بدون ملف مرفق (اسأل بحرية أو اختار محاضرة من مسارك)'],
+    ['aiSumFileSel','📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)'],
+    ['aiFcFileSel','📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)'],
+    ['aiQuizFileSel','📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)']
+  ].forEach(([id,defLbl])=>{
+    const el=$(id);if(!el)return;
+    const prev=el.value;
+    el.innerHTML=`<option value="">${defLbl}</option>${optsHtml}`;
+    if(prev&&Array.from(el.options).some(o=>o.value===prev))el.value=prev;
+  });
+}
+
 function switchAiTab(tab){
   activeAiTab=tab||'tutor';
   document.querySelectorAll('.ai-subpanel').forEach(p=>p.hidden=(p.id!=='aiTab-'+activeAiTab));
   document.querySelectorAll('[data-ai-tab]').forEach(b=>b.classList.toggle('active',b.dataset.aiTab===activeAiTab));
+  populateAiFilePickers();
   if(activeAiTab==='quizzes')renderQuizBank();
-  if(activeAiTab==='leaderboard')renderLeaderboard();
-  if(activeAiTab==='roadmap')renderRoadmap();
+  if(activeAiTab==='flashcards')renderFlashcardsHub();
+  if(activeAiTab==='tutor')renderAiChatThread();
 }
 
 function renderAiHub(){
   if($('aiStatusPill'))$('aiStatusPill').textContent=AI_ENABLED?('🟢 متصل'+(AI_MODEL?' ('+AI_MODEL+')':'')):'⚪ بانتظار API Key من الإدارة';
   if($('addQuizBankBtn'))$('addQuizBankBtn').style.display=isAdmin?'inline-flex':'none';
-  if($('addRoadBtn'))$('addRoadBtn').style.display=OWNER?'inline-flex':'none';
-  if($('roadDeptSel')&&userPath&&userPath.dept&&!$('roadDeptSel').dataset.synced){
-    const val=userPath.track==='خاص'&&DEPT_SPC.includes(userPath.dept)?userPath.dept:'الأقسام العامة';
-    $('roadDeptSel').value=val;$('roadDeptSel').dataset.synced='1';
-  }
+  populateAiFilePickers();
   switchAiTab(activeAiTab);
 }
 
-function openAiForSubject(sub,mode){
+function openAiForSubject(sub,tab){
   switchMainView('aiView');
-  if(mode==='quiz'){
-    switchAiTab('quizzes');
-    if($('aiQuizSubj'))$('aiQuizSubj').value=sub||'';
-    if($('aiQuizText'))$('aiQuizText').focus();
-    return;
+  const t=tab==='quiz'?'quizzes':(tab||'tutor');
+  switchAiTab(t);
+  if(t==='quizzes'){if($('aiQuizSubj'))$('aiQuizSubj').value=sub||'';if($('aiQuizText'))$('aiQuizText').focus()}
+  else if(t==='summary'){if($('aiSumSubj'))$('aiSumSubj').value=sub||'';if($('aiSumText'))$('aiSumText').focus()}
+  else if(t==='flashcards'){if($('aiFcSubj'))$('aiFcSubj').value=sub||'';if($('aiFcText'))$('aiFcText').focus()}
+  else{
+    if($('aiTutorSubj'))$('aiTutorSubj').value=sub||'';
+    if($('aiTutorFile'))$('aiTutorFile').value='';
+    if($('aiTutorFileId'))$('aiTutorFileId').value='';
+    if($('aiChatFileSel'))$('aiChatFileSel').value='';
+    if($('aiTutorContextBadge'))$('aiTutorContextBadge').style.display='none';
+    if($('aiTutorPrompt'))$('aiTutorPrompt').focus();
   }
-  switchAiTab('tutor');
-  if($('aiTutorSubj'))$('aiTutorSubj').value=sub||'';
-  if($('aiTutorFile'))$('aiTutorFile').value='';
-  if($('aiTutorContextBadge'))$('aiTutorContextBadge').style.display='none';
-  if($('aiTutorPrompt'))$('aiTutorPrompt').focus();
+}
+
+/* ===== 1. شات المذاكرة الذكي المتعدد + إرفاق الصور + قراءة ملفات درايف ===== */
+function syncAiChatFile(){
+  const fid=$('aiChatFileSel').value;
+  $('aiTutorFileId').value=fid;
+  const m=fid?getDB().find(x=>x.id===fid):null;
+  $('aiTutorFile').value=m?m.title:'';
+  if(m&&$('aiTutorSubj'))$('aiTutorSubj').value=m.subject||'';
+  const badge=$('aiTutorContextBadge');
+  if(badge){
+    if(m){
+      badge.style.display='block';
+      badge.innerHTML=`<span class="tag">📄 ملف المحاضرة مرفق للشات: ${esc(m.title)} (${esc(m.subject)})</span>`;
+    }else badge.style.display='none';
+  }
 }
 
 function askAiFromReader(){
   if(!RD_CUR)return;
-  const sub=RD_CUR.subject||'',title=RD_CUR.title||'';
+  const m=RD_CUR;
   closeReader();
   switchMainView('aiView');
   switchAiTab('tutor');
-  if($('aiTutorSubj'))$('aiTutorSubj').value=sub;
-  if($('aiTutorFile'))$('aiTutorFile').value=title;
+  populateAiFilePickers();
+  if($('aiChatFileSel')&&Array.from($('aiChatFileSel').options).some(o=>o.value===m.id)){
+    $('aiChatFileSel').value=m.id;
+  }
+  $('aiTutorFileId').value=m.id;
+  $('aiTutorFile').value=m.title||'';
+  if($('aiTutorSubj'))$('aiTutorSubj').value=m.subject||'';
   if($('aiTutorContextBadge')){
     $('aiTutorContextBadge').style.display='block';
-    $('aiTutorContextBadge').innerHTML=`<span class="tag">📄 بتسأل عن: ${esc(title)} (${esc(sub)})</span>`;
+    $('aiTutorContextBadge').innerHTML=`<span class="tag">📄 بتسأل مباشرة من ملف: ${esc(m.title)} (${esc(m.subject)})</span>`;
   }
-  if($('aiTutorPrompt')){$('aiTutorPrompt').placeholder='اسأل أي سؤال عن «'+title+'» أو الصق الجزء اللي مش فاهمه...';$('aiTutorPrompt').focus()}
+  if($('aiTutorPrompt')){$('aiTutorPrompt').placeholder='اسأل أي سؤال عن «'+m.title+'» وهيقرأه الذكاء الاصطناعي ويجاوبك...';$('aiTutorPrompt').focus()}
+}
+
+function summarizeFromReader(){
+  if(!RD_CUR)return;
+  const id=RD_CUR.id;
+  closeReader();
+  openCheatSheetForFile(id);
+}
+
+function openCheatSheetForFile(id){
+  const m=getDB().find(x=>x.id===id);if(!m)return;
+  switchMainView('aiView');
+  switchAiTab('summary');
+  populateAiFilePickers();
+  const sel=$('aiSumFileSel');
+  if(sel){
+    if(!Array.from(sel.options).some(o=>o.value===m.id)){
+      const op=document.createElement('option');op.value=m.id;op.textContent=m.subject+' — '+m.title;sel.appendChild(op);
+    }
+    sel.value=m.id;
+  }
+  if($('aiSumSubj'))$('aiSumSubj').value=m.subject||'';
+  if($('aiSumText'))$('aiSumText').value='';
+  generateCheatSheet(false);
+}
+
+function clearAiImage(){
+  _pendingAiImage=null;
+  if($('aiImgInput'))$('aiImgInput').value='';
+  if($('aiImgPreviewBox')){$('aiImgPreviewBox').style.display='none';$('aiImgPreviewBox').innerHTML=''}
+}
+
+if($('aiImgInput'))$('aiImgInput').addEventListener('change',e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  if(!file.type.startsWith('image/'))return toast('اختار ملف صورة فقط',1);
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const maxDim=1024;
+      let w=img.width,h=img.height;
+      if(w>maxDim||h>maxDim){
+        const r=Math.min(maxDim/w,maxDim/h);
+        w=Math.round(w*r);h=Math.round(h*r);
+      }
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      const dataUrl=cv.toDataURL('image/jpeg',0.72);
+      const b64=dataUrl.split(',')[1]||'';
+      if(b64.length>480000)return toast('الصورة كبيرة جداً حتى بعد الضغط — جرّب صورة أوضح/أصغر',1);
+      _pendingAiImage={mime:'image/jpeg',data:b64,preview:dataUrl};
+      const box=$('aiImgPreviewBox');
+      if(box){
+        box.style.display='block';
+        box.innerHTML=`<div class="chat-img-preview"><img src="${dataUrl}" alt="صورة مرفقة"><span>📸 تم تجهيز الصورة للتحليل (${Math.round(b64.length*0.75/1024)} KB)</span><button type="button" class="btn btn-danger sm" onclick="clearAiImage()">✕</button></div>`;
+      }
+      toast('تم إرفاق الصورة — اكتب سؤالك أو اضغط إرسال فوراً 📸');
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+if($('aiTutorPrompt'))$('aiTutorPrompt').addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();askAiTutor()}
+});
+
+function useAiQuickChip(txt){
+  if(!$('aiTutorPrompt'))return;
+  $('aiTutorPrompt').value=txt;
+  askAiTutor();
+}
+
+function clearAiChat(){
+  _aiChatHistory=[];
+  clearAiImage();
+  renderAiChatThread();
+  toast('تم بدء محادثة جديدة ✨');
+}
+
+function saveAiTextToNotes(txt,title){
+  const cur=ld('fci_quick_notes','');
+  const sep=cur?'\n\n---\n':'';
+  const next=cur+sep+(title?'📌 '+title+'\n':'')+String(txt||'').trim();
+  sv('fci_quick_notes',next);
+  if($('quickNotesArea'))$('quickNotesArea').value=next;
+  toast('تم الحفظ في كشكول الملاحظات (تبويب المذاكرة) 📝✅');
+}
+
+function renderAiChatThread(){
+  const box=$('aiChatThread');if(!box)return;
+  if(!_aiChatHistory.length){
+    box.innerHTML='<div class="chat-empty">👋 أهلاً بك! اكتب سؤالك، أو اختار ملف محاضرة من القائمة فوق، أو صوّر مسألة وهنبدأ نذاكر سوا خطوة بخطوة.</div>';
+    return;
+  }
+  box.innerHTML=_aiChatHistory.map((m,idx)=>{
+    if(m.role==='user'){
+      return `<div class="chat-bubble user">${m.preview?`<img src="${m.preview}" alt="صورة">`:''}<div>${esc(m.text)}</div></div>`;
+    }
+    return `<div class="chat-bubble ai${m.err?' err':''}">
+      <div class="chat-bubble-head">
+        <span>🤖 <b>${esc(m.model||'Gemini AI')}</b>${m.fileAttached?' • 📄 قرأ الملف':''}</span>
+        ${!m.err?`<div style="display:flex;gap:5px"><button type="button" class="pill-btn" onclick="copyText(_aiChatHistory[${idx}].text)">📋 نسخ</button><button type="button" class="pill-btn" onclick="saveAiTextToNotes(_aiChatHistory[${idx}].text,'شرح AI')">📝 حفظ</button></div>`:''}
+      </div>
+      <div>${m.err?esc(m.text):formatAiText(m.text)}</div>
+    </div>`;
+  }).join('');
+  box.scrollTop=box.scrollHeight;
 }
 
 async function askAiTutor(){
   const q=$('aiTutorPrompt').value.trim();
-  if(!q)return toast('اكتب سؤالك الأول',1);
-  const btn=$('aiTutorSendBtn'),out=$('aiTutorReply');
-  btn.disabled=true;btn.textContent='⏳ Gemini Pro بيفكّر...';
-  out.innerHTML='<div class="ai-reply-box">⏳ جاري تجهيز الشرح بواسطة Gemini Pro...</div>';
+  if(!q&&!_pendingAiImage)return toast('اكتب سؤالك أو ارفع صورة المسألة الأول',1);
+  const btn=$('aiTutorSendBtn');
+  const imgPayload=_pendingAiImage?{mime:_pendingAiImage.mime,data:_pendingAiImage.data}:null;
+  const imgPreview=_pendingAiImage?_pendingAiImage.preview:'';
+  const histForApi=_aiChatHistory.filter(x=>!x.err).slice(-8).map(x=>({role:x.role,text:x.text}));
+  _aiChatHistory.push({role:'user',text:q||'📸 اشرح وحل الصورة دي خطوة بخطوة',preview:imgPreview});
+  $('aiTutorPrompt').value='';
+  clearAiImage();
+  renderAiChatThread();
+  const thread=$('aiChatThread');
+  const thinking=document.createElement('div');
+  thinking.className='chat-bubble ai';
+  thinking.innerHTML='⏳ جاري التحليل والتفكير...';
+  thread.appendChild(thinking);
+  thread.scrollTop=thread.scrollHeight;
+  btn.disabled=true;btn.textContent='⏳ بيفكّر...';
   try{
-    const j=await api('aitutor',{
-      q,
+    const j=await api('aichat',{
+      q:q||'اشرح وحل ما في الصورة خطوة بخطوة بوضوح',
       subject:$('aiTutorSubj').value.trim(),
       file:$('aiTutorFile').value.trim(),
-      mode:$('aiTutorMode').value
+      fileId:$('aiTutorFileId').value.trim(),
+      mode:$('aiTutorMode').value,
+      history:histForApi,
+      image:imgPayload
     });
-    out.innerHTML=`<div class="ai-reply-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:var(--text-muted)"><span>🤖 <b>إجابة ${esc(j.model||'Gemini Pro')}</b></span><button type="button" class="pill-btn" onclick="copyText(window._lastAiAns||'')">📋 نسخ</button></div><div>${formatAiText(j.answer)}</div></div>`;
-    window._lastAiAns=j.answer||'';
+    _aiChatHistory.push({role:'model',text:j.answer||'',model:j.model||AI_MODEL,fileAttached:!!j.fileAttached});
+    if(j.fileNote)toast('ℹ️ '+j.fileNote);
   }catch(e){
-    out.innerHTML=`<div class="ai-reply-box" style="border-right-color:var(--danger)">⚠️ ${esc(e.message||'تعذر الاتصال بـ Gemini Pro')}</div>`;
+    _aiChatHistory.push({role:'model',text:'⚠️ '+(e.message||'تعذر الاتصال بالذكاء الاصطناعي'),err:true,model:'تنبيه'});
   }finally{
-    btn.disabled=false;btn.textContent='✨ اسأل Gemini Pro';
+    btn.disabled=false;btn.textContent='✨ إرسال للذكاء الاصطناعي';
+    renderAiChatThread();
   }
 }
 
-/* ===== مولّد الكويزات + بنك الاختبارات التفاعلي ===== */
+/* ===== 2. ملخص ليلة الامتحان وورقة القوانين (بضغطة واحدة مع كاش مشترك) ===== */
+function syncAiSumFile(){
+  const m=getDB().find(x=>x.id===$('aiSumFileSel').value);
+  if(m&&$('aiSumSubj'))$('aiSumSubj').value=m.subject||'';
+}
+
+async function generateCheatSheet(force){
+  const fileId=$('aiSumFileSel').value;
+  const text=$('aiSumText').value.trim();
+  const subj=$('aiSumSubj').value.trim();
+  const style=$('aiSumStyle').value;
+  if(!fileId&&text.length<12)return toast('اختار ملف محاضرة أو اكتب الموضوع/النص (12 حرف على الأقل)',1);
+  const btn=$('aiSumBtn'),out=$('aiSumOutput');
+  btn.disabled=true;btn.textContent='⏳ بيقرأ المحاضرة ويلخّصها...';
+  out.innerHTML='<div class="ai-reply-box">⏳ جاري استخراج ملخص ليلة الامتحان والقوانين والمصطلحات...</div>';
+  try{
+    const j=await api('aifile',{fileId,text,subject:subj,style,force:!!force});
+    _lastCheatSheetText=j.summary||'';
+    const titleLbl=j.title||subj||'ملخص ليلة الامتحان';
+    out.innerHTML=`<div class="ai-reply-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--border)">
+        <div>
+          <b>🧾 ${esc(titleLbl)}</b>
+          <small style="color:var(--text-muted);margin-right:6px">• ${esc(j.model||'')}</small>
+          ${j.cached?'<span class="ai-cache-badge">⚡ جاهز من الكاش (0 رصيد)</span>':''}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="pill-btn" onclick="copyText(_lastCheatSheetText)">📋 نسخ</button>
+          <button type="button" class="pill-btn" onclick="saveAiTextToNotes(_lastCheatSheetText,'ملخص: '+$('aiSumSubj').value)">📝 حفظ في ملاحظاتي</button>
+          ${fileId?`<button type="button" class="pill-btn" onclick="generateCheatSheet(true)">🔄 توليد جديد</button>`:''}
+        </div>
+      </div>
+      <div>${formatAiText(j.summary)}</div>
+    </div>`;
+  }catch(e){
+    out.innerHTML=`<div class="ai-reply-box" style="border-right-color:var(--danger)">⚠️ ${esc(e.message||'تعذر التلخيص')}</div>`;
+  }finally{
+    btn.disabled=false;btn.textContent='🧾 استخراج ملخص ليلة الامتحان';
+  }
+}
+
+/* ===== 3. بطاقات المراجعة التفاعلية (3D Flip Flashcards — AI + يدوي + أوفلاين) ===== */
+function syncAiFcFile(){
+  const m=getDB().find(x=>x.id===$('aiFcFileSel').value);
+  if(m&&$('aiFcSubj'))$('aiFcSubj').value=m.subject||'';
+}
+
+function saveFcDecks(){sv('fci_flashcards',fcDecks)}
+
+function renderFlashcardsHub(){
+  const box=$('fcDeckArea');if(!box)return;
+  if(!fcDecks.length){
+    box.innerHTML='<div class="cat-empty-hint">لسه معندكش بطاقات مراجعة محفوظة.<br>اختار محاضرة من الشمال واضغط <b>«🃏 ولّد بطاقات المراجعة»</b> أو أضف بطاقة يدوية!</div>';
+    return;
+  }
+  let deck=fcDecks.find(d=>d.id===_fcActiveDeckId)||fcDecks[0];
+  _fcActiveDeckId=deck.id;
+  const allCards=Array.isArray(deck.cards)?deck.cards:[];
+  const knownCnt=allCards.filter(c=>c.known).length;
+  const pct=allCards.length?Math.round(knownCnt/allCards.length*100):0;
+  const visible=_fcOnlyReview?allCards.filter(c=>!c.known):allCards;
+  if(_fcIdx>=visible.length)_fcIdx=0;
+  const card=visible[_fcIdx];
+
+  let h=`<div class="row" style="margin-bottom:10px">
+    <select class="form-select" style="flex:1" onchange="selectFcDeck(this.value)">
+      ${fcDecks.map(d=>`<option value="${safeId(d.id)}"${d.id===deck.id?' selected':''}>🃏 ${esc(d.title)} (${(d.cards||[]).length})</option>`).join('')}
+    </select>
+    <button type="button" class="btn btn-danger sm" onclick="deleteFcDeck('${safeId(deck.id)}')" title="حذف المجموعة">🗑️</button>
+  </div>
+  <div class="sem-prog-head" style="margin-bottom:5px">
+    <span>أتقنت: ${knownCnt} من ${allCards.length} بطاقة</span>
+    <span class="sem-prog-pct">${pct}%</span>
+  </div>
+  <div class="pbar"><i style="width:${pct}%"></i></div>
+  <div class="pill-bar" style="justify-content:center">
+    <button type="button" class="pill-btn ${!_fcOnlyReview?'active':''}" onclick="setFcFilter(false)">الكل (${allCards.length})</button>
+    <button type="button" class="pill-btn ${_fcOnlyReview?'active':''}" onclick="setFcFilter(true)">محتاج مراجعة (${allCards.length-knownCnt})</button>
+    <button type="button" class="pill-btn" onclick="shuffleFcDeck()">🔀 خلط</button>
+    <button type="button" class="pill-btn" onclick="resetFcProgress()">↺ تصفير الإتقان</button>
+  </div>`;
+
+  if(!card){
+    h+='<div class="cat-empty-hint">🎉 عاش! أتقنت كل بطاقات المجموعة دي! اضغط «الكل» أو «تصفير الإتقان» لمراجعتها تاني.</div>';
+    box.innerHTML=h;return;
+  }
+
+  h+=`<div class="fc-stage">
+    <div id="activeFcCard" class="fc-card${_fcFlipped?' flipped':''}" onclick="flipFcCard()" role="button" tabindex="0">
+      <div class="fc-face fc-front">
+        <span class="fc-label">السؤال / المصطلح (${_fcIdx+1} من ${visible.length}) • اضغط للقلب ↻</span>
+        <div class="fc-text">${esc(card.front)}</div>
+        ${card.hint?`<div class="fc-hint">💡 تلميح: ${esc(card.hint)}</div>`:''}
+      </div>
+      <div class="fc-face fc-back">
+        <span class="fc-label" style="background:rgba(16,185,129,0.2);color:var(--success)">الإجابة الصحيحة</span>
+        <div class="fc-text" style="font-size:15.5px">${esc(card.back)}</div>
+      </div>
+    </div>
+  </div>
+  <div class="fc-controls">
+    <button type="button" class="btn btn-ghost sm" onclick="stepFc(-1)">▶ السابق</button>
+    <button type="button" class="btn btn-warning sm" onclick="markFcCard('${safeId(card.id)}',false)">🔁 راجعها تاني</button>
+    <button type="button" class="btn btn-success sm" onclick="markFcCard('${safeId(card.id)}',true)">✅ عرفتها</button>
+    <button type="button" class="btn btn-ghost sm" onclick="stepFc(1)">التالي ◀</button>
+  </div>`;
+  box.innerHTML=h;
+}
+
+function selectFcDeck(id){_fcActiveDeckId=id;_fcIdx=0;_fcFlipped=false;renderFlashcardsHub()}
+function setFcFilter(onlyRev){_fcOnlyReview=onlyRev;_fcIdx=0;_fcFlipped=false;renderFlashcardsHub()}
+function flipFcCard(){_fcFlipped=!_fcFlipped;const el=$('activeFcCard');if(el)el.classList.toggle('flipped',_fcFlipped)}
+function stepFc(delta){
+  const deck=fcDecks.find(d=>d.id===_fcActiveDeckId);if(!deck)return;
+  const visible=_fcOnlyReview?(deck.cards||[]).filter(c=>!c.known):(deck.cards||[]);
+  if(!visible.length)return;
+  _fcIdx=(_fcIdx+delta+visible.length)%visible.length;_fcFlipped=false;renderFlashcardsHub();
+}
+function markFcCard(cid,known){
+  const deck=fcDecks.find(d=>d.id===_fcActiveDeckId);if(!deck)return;
+  const card=(deck.cards||[]).find(c=>c.id===cid);if(card)card.known=!!known;
+  saveFcDecks();_fcFlipped=false;
+  if(!_fcOnlyReview)_fcIdx++;
+  renderFlashcardsHub();
+}
+function shuffleFcDeck(){
+  const deck=fcDecks.find(d=>d.id===_fcActiveDeckId);if(!deck||!deck.cards)return;
+  for(let i=deck.cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck.cards[i],deck.cards[j]]=[deck.cards[j],deck.cards[i]]}
+  saveFcDecks();_fcIdx=0;_fcFlipped=false;renderFlashcardsHub();toast('تم خلط البطاقات 🔀');
+}
+function resetFcProgress(){
+  const deck=fcDecks.find(d=>d.id===_fcActiveDeckId);if(!deck||!deck.cards)return;
+  deck.cards.forEach(c=>c.known=false);saveFcDecks();_fcIdx=0;_fcFlipped=false;_fcOnlyReview=false;renderFlashcardsHub();
+}
+async function deleteFcDeck(id){
+  if(!(await askConfirm('حذف مجموعة البطاقات دي من جهازك؟')))return;
+  fcDecks=fcDecks.filter(d=>d.id!==id);saveFcDecks();_fcActiveDeckId=fcDecks[0]?fcDecks[0].id:'';_fcIdx=0;renderFlashcardsHub();
+}
+
+async function generateAiFlashcards(){
+  const fileId=$('aiFcFileSel').value;
+  const text=$('aiFcText').value.trim();
+  const subj=$('aiFcSubj').value.trim();
+  const count=+$('aiFcCount').value||10;
+  if(!fileId&&text.length<12)return toast('اختار ملف محاضرة أو اكتب الموضوع/الملخص (12 حرف على الأقل)',1);
+  const btn=$('aiFcGenBtn');
+  btn.disabled=true;btn.textContent='⏳ بيولّد بطاقات المراجعة...';
+  try{
+    const j=await api('aiflashcards',{fileId,text,subject:subj,count});
+    const deck=Object.assign({id:'fcd_'+Date.now()},j.deck);
+    fcDecks.unshift(deck);
+    if(fcDecks.length>20)fcDecks=fcDecks.slice(0,20);
+    saveFcDecks();
+    _fcActiveDeckId=deck.id;_fcIdx=0;_fcFlipped=false;_fcOnlyReview=false;
+    renderFlashcardsHub();
+    toast('تم إنشاء '+deck.cards.length+' بطاقة مراجعة'+(j.cached?' ⚡ (من الكاش)':'')+' ✅');
+  }catch(e){toast(e.message||'تعذر توليد البطاقات',1)}
+  finally{btn.disabled=false;btn.textContent='🃏 ولّد بطاقات المراجعة الآن'}
+}
+
+function openAddFlashcardModal(){
+  tool(`<h3>➕ إضافة بطاقة مراجعة يدوية</h3>
+    <div class="form-group"><label>اسم المجموعة / المادة</label><input id="mFcDeck" list="dlSubjects" class="form-input" placeholder="مثال: تراكيب البيانات" value="${esc((fcDecks.find(d=>d.id===_fcActiveDeckId)||{}).title||'')}"></div>
+    <div class="form-group"><label>الوجه الأمامي (السؤال أو المصطلح)</label><textarea id="mFcFront" rows="2" class="form-input" placeholder="مثال: ما هو تعقيد Merge Sort؟"></textarea></div>
+    <div class="form-group"><label>الوجه الخلفي (الإجابة)</label><textarea id="mFcBack" rows="3" class="form-input" placeholder="O(n log n) في كل الحالات (أفضل، متوسط، أسوأ)"></textarea></div>
+    <div class="form-group"><label>تلميح قصير (اختياري)</label><input id="mFcHint" class="form-input" placeholder="Divide & Conquer"></div>
+    <button type="button" class="btn btn-success" style="width:100%" onclick="saveManualFlashcard()">💾 حفظ البطاقة</button>`);
+}
+
+function saveManualFlashcard(){
+  const title=$('mFcDeck').value.trim()||'بطاقاتي';
+  const front=$('mFcFront').value.trim(),back=$('mFcBack').value.trim(),hint=$('mFcHint').value.trim();
+  if(!front||!back)return toast('اكتب السؤال والإجابة',1);
+  let deck=fcDecks.find(d=>d.title===title);
+  if(!deck){deck={id:'fcd_'+Date.now(),title,subject:title,cards:[]};fcDecks.unshift(deck)}
+  deck.cards.push({id:'fc_'+Date.now(),front,back,hint,known:false});
+  saveFcDecks();_fcActiveDeckId=deck.id;_fcIdx=deck.cards.length-1;_fcFlipped=false;_fcOnlyReview=false;
+  closeModal('toolModal');renderFlashcardsHub();toast('تمت إضافة البطاقة 🃏✅');
+}
+
+/* ===== 4. مولّد الكويزات (من ملف محاضرة أو نص) + بنك الاختبارات التفاعلي ===== */
+function syncAiQuizFile(){
+  const m=getDB().find(x=>x.id===$('aiQuizFileSel').value);
+  if(m&&$('aiQuizSubj'))$('aiQuizSubj').value=m.subject||'';
+}
+
 function renderQuizBank(){
   const box=$('quizBankList');if(!box)return;
   const scores=ld('fci_quiz_scores',{});
   const p=userPath;
   const list=QUIZZES.slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
   if(!list.length){
-    box.innerHTML='<div class="cat-empty-hint">لسه مفيش اختبارات محفوظة في البنك. استخدم مولّد الكويزات بالذكاء الاصطناعي جنبه، أو الأدمن يضيف اختبارات للدفعة!</div>';
+    box.innerHTML='<div class="cat-empty-hint">لسه مفيش اختبارات محفوظة في البنك. استخدم مولّد الكويزات بالذكاء الاصطناعي جنبه (من ملف محاضرة أو نص)، أو الأدمن يضيف اختبارات للدفعة!</div>';
     return;
   }
   const matching=p.level?list.filter(q=>q.level===p.level&&(!p.track||q.track===p.track)):list;
@@ -2128,19 +2488,21 @@ function startSavedQuiz(id){
 }
 
 async function generateAiQuiz(){
+  const fileId=$('aiQuizFileSel').value;
   const text=$('aiQuizText').value.trim();
   const subj=$('aiQuizSubj').value.trim();
-  if(text.length<15)return toast('اكتب الموضوع أو الصق فقرة من المحاضرة (15 حرف على الأقل)',1);
+  if(!fileId&&text.length<12)return toast('اختار ملف محاضرة أو الصق فقرة/الموضوع (12 حرف على الأقل)',1);
   const btn=$('aiQuizGenBtn');
-  btn.disabled=true;btn.textContent='⏳ Gemini Pro بيجهّز الأسئلة...';
+  btn.disabled=true;btn.textContent='⏳ بيجهّز أسئلة الاختبار...';
   try{
     const j=await api('aiquiz',{
-      text,subject:subj,
+      fileId,text,subject:subj,
       count:+$('aiQuizCount').value||5,
       diff:$('aiQuizDiff').value
     });
     _lastGeneratedQuiz=j.quiz;
     startQuizRunner(j.quiz,isAdmin);
+    if(j.cached)toast('⚡ تم فتح الاختبار من الكاش المشترك (0 رصيد)');
   }catch(e){
     toast(e.message||'تعذر توليد الاختبار',1);
   }finally{
@@ -2204,17 +2566,8 @@ function renderQuizModal(canSave){
     ${canSave&&isAdmin?`<button type="button" class="btn btn-warning" style="width:100%;margin-top:8px" onclick="saveGeneratedQuizToBank()">💾 حفظ الاختبار ده في بنك اختبارات الدفعة</button>`:''}`);
 }
 
-function selectQuizOpt(qi,oi,canSave){
-  if(_quizSubmitted)return;
-  _quizAnswers[qi]=oi;
-  renderQuizModal(canSave);
-}
-
-function submitQuizRun(canSave){
-  clearInterval(_quizTimer);
-  _quizSubmitted=true;
-  renderQuizModal(canSave);
-}
+function selectQuizOpt(qi,oi,canSave){if(_quizSubmitted)return;_quizAnswers[qi]=oi;renderQuizModal(canSave)}
+function submitQuizRun(canSave){clearInterval(_quizTimer);_quizSubmitted=true;renderQuizModal(canSave)}
 
 async function saveGeneratedQuizToBank(){
   if(!_lastGeneratedQuiz)return;
@@ -2266,146 +2619,15 @@ async function deleteQuiz(id){
   }
 }
 
-/* ===== لوحة شرف المساهمين ===== */
-function renderLeaderboard(){
-  const box=$('leaderboardList');if(!box)return;
-  const counts={};
-  pubItems().forEach(i=>{
-    const name=String(i.contributor||i.by||'').trim();
-    if(!name||name==='تلقائي')return;
-    const rec=counts[name]=counts[name]||{name,n:0,isStudent:!!i.contributor,subs:new Set()};
-    rec.n++;if(i.contributor)rec.isStudent=true;if(i.subject)rec.subs.add(i.subject);
-  });
-  const arr=Object.values(counts).sort((a,b)=>(b.isStudent-a.isStudent)||(b.n-a.n)).slice(0,25);
-  if(!arr.length){
-    box.innerHTML='<div class="cat-empty-hint">لسه مفيش مساهمين مسجلين — كن أول واحد يظهر في لوحة الشرف!</div>';
-    return;
-  }
-  const badgeOf=n=>n>=20?'👑 أسطورة الكلية':n>=10?'🌟 نجم الدفعة':n>=5?'🔥 بطل الملخصات':'🤝 داعم الدفعة';
-  box.innerHTML=arr.map((c,idx)=>{
-    const medal=idx===0?'🥇':idx===1?'🥈':idx===2?'🥉':'#'+(idx+1);
-    return `<div class="lb-row ${idx===0?'top1':''}">
-      <div style="display:flex;align-items:center;gap:10px">
-        <div class="lb-rank">${medal}</div>
-        <div>
-          <b>${esc(c.name)}</b> <span class="badge-soft ${c.isStudent?'badge-ok':'badge-lec'}">${c.isStudent?'طالب مساهم':'مشرف'}</span><br>
-          <small style="color:var(--text-muted)">${badgeOf(c.n)} • ${c.subs.size} مادة</small>
-        </div>
-      </div>
-      <div style="text-align:center">
-        <div style="font-size:20px;font-weight:900;color:var(--accent)">${c.n}</div>
-        <small style="color:var(--text-muted)">ملف</small>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-/* ===== خريطة المقررات والمتطلبات ===== */
-const DEFAULT_ROADMAP=[
-  {id:'r1',dept:'الذكاء الاصطناعي',level:'الفرقة الأولى',semester:'الفصل الأول',code:'CS101',name:'مقدمة في علوم الحاسب',hours:3,prereq:''},
-  {id:'r2',dept:'الذكاء الاصطناعي',level:'الفرقة الأولى',semester:'الفصل الأول',code:'CS102',name:'أساسيات البرمجة (C++)',hours:3,prereq:''},
-  {id:'r3',dept:'الذكاء الاصطناعي',level:'الفرقة الأولى',semester:'الفصل الأول',code:'MA101',name:'رياضيات 1 (تفاضل وتكامل)',hours:3,prereq:''},
-  {id:'r4',dept:'الذكاء الاصطناعي',level:'الفرقة الأولى',semester:'الفصل الثاني',code:'CS103',name:'البرمجة الشيئية (OOP)',hours:3,prereq:'أساسيات البرمجة (C++)'},
-  {id:'r5',dept:'الذكاء الاصطناعي',level:'الفرقة الأولى',semester:'الفصل الثاني',code:'MA102',name:'تراكيب محددة (Discrete Math)',hours:3,prereq:'رياضيات 1 (تفاضل وتكامل)'},
-  {id:'r6',dept:'الذكاء الاصطناعي',level:'الفرقة الأولى',semester:'الفصل الثاني',code:'MA103',name:'جبر خطي واحتمالات',hours:3,prereq:'رياضيات 1 (تفاضل وتكامل)'},
-  {id:'r7',dept:'الذكاء الاصطناعي',level:'الفرقة الثانية',semester:'الفصل الأول',code:'CS201',name:'تراكيب البيانات (Data Structures)',hours:3,prereq:'البرمجة الشيئية (OOP)'},
-  {id:'r8',dept:'الذكاء الاصطناعي',level:'الفرقة الثانية',semester:'الفصل الأول',code:'AI201',name:'مقدمة في الذكاء الاصطناعي',hours:3,prereq:'تراكيب محددة (Discrete Math)'},
-  {id:'r9',dept:'الذكاء الاصطناعي',level:'الفرقة الثانية',semester:'الفصل الأول',code:'IS201',name:'قواعد البيانات (Databases)',hours:3,prereq:'أساسيات البرمجة (C++)'},
-  {id:'r10',dept:'الذكاء الاصطناعي',level:'الفرقة الثانية',semester:'الفصل الثاني',code:'CS202',name:'تحليل وتصميم الخوارزميات',hours:3,prereq:'تراكيب البيانات (Data Structures)'},
-  {id:'r11',dept:'الذكاء الاصطناعي',level:'الفرقة الثانية',semester:'الفصل الثاني',code:'AI202',name:'تعلم الآلة (Machine Learning)',hours:3,prereq:'مقدمة في الذكاء الاصطناعي'},
-  {id:'r12',dept:'الذكاء الاصطناعي',level:'الفرقة الثالثة',semester:'الفصل الأول',code:'AI301',name:'التعلم العميق (Deep Learning)',hours:3,prereq:'تعلم الآلة (Machine Learning)'},
-  {id:'r13',dept:'الذكاء الاصطناعي',level:'الفرقة الثالثة',semester:'الفصل الأول',code:'AI302',name:'الرؤية بالحاسب (Computer Vision)',hours:3,prereq:'تعلم الآلة (Machine Learning)'},
-  {id:'r14',dept:'الذكاء الاصطناعي',level:'الفرقة الثالثة',semester:'الفصل الثاني',code:'AI303',name:'معالجة اللغات الطبيعية (NLP)',hours:3,prereq:'التعلم العميق (Deep Learning)'},
-  {id:'r15',dept:'هندسة البرمجيات',level:'الفرقة الأولى',semester:'الفصل الأول',code:'CS102',name:'أساسيات البرمجة',hours:3,prereq:''},
-  {id:'r16',dept:'هندسة البرمجيات',level:'الفرقة الأولى',semester:'الفصل الثاني',code:'CS103',name:'البرمجة الشيئية (OOP)',hours:3,prereq:'أساسيات البرمجة'},
-  {id:'r17',dept:'هندسة البرمجيات',level:'الفرقة الثانية',semester:'الفصل الأول',code:'SE201',name:'مقدمة في هندسة البرمجيات',hours:3,prereq:'البرمجة الشيئية (OOP)'},
-  {id:'r18',dept:'هندسة البرمجيات',level:'الفرقة الثانية',semester:'الفصل الثاني',code:'SE202',name:'تحليل وتصميم النظم',hours:3,prereq:'مقدمة في هندسة البرمجيات'},
-  {id:'r19',dept:'الأمن السيبراني',level:'الفرقة الأولى',semester:'الفصل الأول',code:'CS102',name:'أساسيات البرمجة',hours:3,prereq:''},
-  {id:'r20',dept:'الأمن السيبراني',level:'الفرقة الثانية',semester:'الفصل الأول',code:'IT201',name:'شبكات الحاسب',hours:3,prereq:'أساسيات البرمجة'},
-  {id:'r21',dept:'الأمن السيبراني',level:'الفرقة الثانية',semester:'الفصل الثاني',code:'CY202',name:'أمن المعلومات والتشفير',hours:3,prereq:'شبكات الحاسب'},
-  {id:'r22',dept:'نظم المعلومات الحيوية',level:'الفرقة الأولى',semester:'الفصل الأول',code:'BI101',name:'مقدمة في البيولوجيا الجزيئية',hours:3,prereq:''},
-  {id:'r23',dept:'نظم المعلومات الحيوية',level:'الفرقة الثانية',semester:'الفصل الأول',code:'BI201',name:'خوارزميات المعلوماتية الحيوية',hours:3,prereq:'مقدمة في البيولوجيا الجزيئية'},
-  {id:'r24',dept:'الأقسام العامة',level:'الفرقة الأولى',semester:'الفصل الأول',code:'CS101',name:'مقدمة حاسبات وبرمجة 1',hours:3,prereq:''},
-  {id:'r25',dept:'الأقسام العامة',level:'الفرقة الأولى',semester:'الفصل الثاني',code:'CS102',name:'برمجة 2 (OOP)',hours:3,prereq:'مقدمة حاسبات وبرمجة 1'},
-  {id:'r26',dept:'الأقسام العامة',level:'الفرقة الثانية',semester:'الفصل الأول',code:'CS201',name:'تراكيب البيانات',hours:3,prereq:'برمجة 2 (OOP)'},
-  {id:'r27',dept:'الأقسام العامة',level:'الفرقة الثانية',semester:'الفصل الثاني',code:'CS202',name:'نظم التشغيل وقواعد البيانات',hours:3,prereq:'تراكيب البيانات'}
-];
-
-function renderRoadmap(){
-  const sel=$('roadDeptSel'),box=$('roadmapContent');if(!sel||!box)return;
-  const dept=sel.value;
-  const custom=ROADMAP.filter(r=>(dept==='الأقسام العامة'?r.track==='عام':r.dept===dept));
-  const list=custom.length?custom:DEFAULT_ROADMAP.filter(r=>r.dept===dept);
-  const passed=ld('fci_road_passed',[]);
-  const passedNames=new Set(list.filter(c=>passed.includes(c.dept+'|'+c.name)).map(c=>norm(c.name)));
-  const totalHrs=list.reduce((a,c)=>a+(+c.hours||3),0);
-  const doneHrs=list.filter(c=>passedNames.has(norm(c.name))).reduce((a,c)=>a+(+c.hours||3),0);
-  if($('roadStatsBadge'))$('roadStatsBadge').textContent=`مجتاز: ${doneHrs} / ${totalHrs} ساعة`;
-  const byLevel={};
-  list.forEach(c=>{const k=c.level+' — '+c.semester;(byLevel[k]=byLevel[k]||[]).push(c)});
-  const keys=Object.keys(byLevel);
-  if(!keys.length){box.innerHTML='<div class="cat-empty-hint">مفيش مقررات مضافة لهذا القسم بعد.</div>';return}
-  window._roadKeys=[];
-  box.innerHTML=`<div class="road-sem-grid">${keys.map(k=>`<div class="acard" style="margin:0"><h4 style="margin-bottom:10px">📘 ${esc(k)}</h4>${byLevel[k].map(c=>{
-    const key=c.dept+'|'+c.name,kIdx=window._roadKeys.push(key)-1,isPass=passedNames.has(norm(c.name));
-    const hasPre=!!(c.prereq&&c.prereq.trim()),preOk=!hasPre||passedNames.has(norm(c.prereq));
-    const cls=isPass?'passed':(preOk?'open-ready':'locked');
-    const st=isPass?'✅ مجتاز':(preOk?'🔓 متاح للتسجيل':'🔒 يفتح بعد: '+c.prereq);
-    const isCustom=!!ROADMAP.find(x=>x.id===c.id);
-    return `<div class="road-course ${cls}">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
-        <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1">
-          <input type="checkbox" ${isPass?'checked':''} onchange="togglePassedCourse(window._roadKeys[${kIdx}])" style="margin-top:4px">
-          <div><b>${esc(c.name)}</b> ${c.code?`<small style="opacity:.7">(${esc(c.code)})</small>`:''}<br><small style="color:var(--text-muted)">${c.hours||3} ساعات • ${esc(st)}</small></div>
-        </label>
-        ${OWNER&&isCustom?`<button type="button" class="btn btn-danger sm" onclick="deleteRoad('${safeId(c.id)}')">🗑️</button>`:''}
-      </div>
-    </div>`;
-  }).join('')}</div>`).join('')}</div>`;
-}
-
-function togglePassedCourse(key){
-  const arr=ld('fci_road_passed',[]),i=arr.indexOf(key);
-  if(i>-1)arr.splice(i,1);else arr.push(key);
-  sv('fci_road_passed',arr);renderRoadmap();
-}
-
-function openAddRoadModal(){
-  if(!OWNER)return toast('للمالك فقط',1);
-  tool(`<h3>🗺️ إضافة مقرر لخريطة المقررات</h3>
-    <div class="form-grid">
-      <select id="rdTr" class="form-select">${opts(['عام','خاص'],'خاص')}</select>
-      <select id="rdDp" class="form-select">${opts(['مشترك'].concat(DEPTS),'الذكاء الاصطناعي')}</select>
-      <select id="rdLv" class="form-select">${opts(LEVELS,'الفرقة الثانية')}</select>
-      <select id="rdSm" class="form-select">${opts(['الفصل الأول','الفصل الثاني'],'الفصل الأول')}</select>
-    </div>
-    <div class="form-grid" style="margin-top:8px">
-      <input id="rdCode" class="form-input" placeholder="كود المقرر (مثال: AI202)">
-      <input id="rdHrs" type="number" min="1" max="6" value="3" class="form-input" placeholder="الساعات المعتمدة">
-    </div>
-    <input id="rdName" class="form-input" style="margin-top:8px" placeholder="اسم المقرر">
-    <input id="rdPre" class="form-input" style="margin-top:8px" placeholder="المتطلب السابق (سيبه فاضي لو مفيش)">
-    <button type="button" class="btn btn-success" style="width:100%;margin-top:10px" onclick="submitNewRoad()">➕ إضافة للخريطة</button>`);
-}
-
-async function submitNewRoad(){
-  const res=await act('roadadd',{
-    track:$('rdTr').value,dept:$('rdDp').value,level:$('rdLv').value,semester:$('rdSm').value,
-    code:$('rdCode').value.trim(),hours:+$('rdHrs').value||3,name:$('rdName').value.trim(),prereq:$('rdPre').value.trim()
-  });
-  if(res){closeModal('toolModal');renderRoadmap()}
-}
-
-async function deleteRoad(id){
-  if(await askConfirm('حذف هذا المقرر من الخريطة؟')){
-    if(await act('roaddel',{id}))renderRoadmap();
-  }
-}
-
 /* ===== نصائح الدفعات الأكبر (دليل مذاكرة المادة) ===== */
 function findSubjectTip(sub){
   const p=userPath;
   return TIPS.find(t=>t.subject===sub&&t.track===p.track&&t.level===p.level&&t.semester===p.semester&&(t.dept===p.dept||t.dept==='مشترك'))||TIPS.find(t=>t.subject===sub);
+}
+
+function getSubjectQuizzes(sub){
+  const p=userPath;
+  return QUIZZES.filter(q=>q.subject===sub&&q.track===p.track&&q.level===p.level&&q.semester===p.semester&&(q.dept===p.dept||q.dept==='مشترك')).sort((a,b)=>(b.ts||0)-(a.ts||0));
 }
 
 function openTipEditor(sub){
@@ -2437,78 +2659,7 @@ async function deleteTip(id){
   }
 }
 
-/* ===== ساحة الأسئلة والأجوبة Q&A داخل كل مادة ===== */
-function getSubjectQa(sub){
-  const p=userPath;
-  return QA_LIST.filter(q=>q.subject===sub&&q.track===p.track&&q.level===p.level&&q.semester===p.semester&&(q.dept===p.dept||q.dept==='مشترك')).sort((a,b)=>(b.ts||0)-(a.ts||0));
-}
-
-function getSubjectQuizzes(sub){
-  const p=userPath;
-  return QUIZZES.filter(q=>q.subject===sub&&q.track===p.track&&q.level===p.level&&q.semester===p.semester&&(q.dept===p.dept||q.dept==='مشترك')).sort((a,b)=>(b.ts||0)-(a.ts||0));
-}
-
-function renderSubjectQaPanel(sub){
-  const list=getSubjectQa(sub),nm=ld('fci_name','');
-  let h=`<div class="acard" style="margin-bottom:12px">
-    <h4 style="margin:0 0 8px">❓ عندك سؤال في «${esc(sub)}»؟ اسأل دفعتك والمشرفين</h4>
-    <textarea id="qaNewQ" rows="2" class="form-input" maxlength="600" placeholder="اكتب سؤالك بوضوح هنا..."></textarea>
-    <div class="row" style="margin-top:8px">
-      <input id="qaNewName" class="form-input" style="max-width:160px" maxlength="25" placeholder="اسمك (اختياري)" value="${esc(nm)}">
-      <button type="button" class="btn sm" data-act="qaAsk" data-s="${esc(sub)}">📤 نشر السؤال</button>
-    </div>
-  </div>`;
-  if(!list.length)return h+'<div class="cat-empty-hint">مفيش أسئلة في المادة دي لسه — اسأل أول سؤال!</div>';
-  return h+list.map(q=>{
-    const qid=safeId(q.id);
-    const ansHtml=(q.answers||[]).slice().sort((a,b)=>(b.verified?1:0)-(a.verified?1:0)).map(a=>{
-      const aid=safeId(a.id);
-      return `<div class="qa-ans ${a.verified?'verified':''}">
-        <div>
-          ${a.verified?'<span class="verified-pill">✅ إجابة معتمدة</span> ':''}<b>${esc(a.by)}</b> <small style="color:var(--text-muted)">• ${esc(a.at||'')}</small>
-          <div style="margin-top:3px">${esc(a.text)}</div>
-        </div>
-        ${isAdmin?`<div style="display:flex;gap:4px"><button type="button" class="btn sm ${a.verified?'btn-ghost':'btn-success'}" onclick="verifyQaAns('${qid}','${aid}')" title="اعتماد/إلغاء اعتماد">✅</button><button type="button" class="btn btn-danger sm" onclick="deleteQa('${qid}','${aid}')" title="حذف الإجابة">🗑️</button></div>`:''}
-      </div>`;
-    }).join('');
-    return `<div class="qa-card">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div><b>❓ ${esc(q.q)}</b><br><small style="color:var(--text-muted)">بواسطة ${esc(q.by)} • ${esc(q.at||'')}</small></div>
-        ${isAdmin?`<button type="button" class="btn btn-danger sm" onclick="deleteQa('${qid}','')">🗑️</button>`:''}
-      </div>
-      ${ansHtml}
-      <div class="comment-input-box" style="margin-top:9px">
-        <input id="qan-${qid}" class="comment-input" style="max-width:105px;flex:none" placeholder="اسمك" maxlength="25" value="${esc(nm)}">
-        <input id="qat-${qid}" class="comment-input" placeholder="اكتب إجابتك لمساعدة زميلك..." maxlength="700">
-        <button type="button" class="btn sm" onclick="submitQaAnswer('${qid}')">رد</button>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-async function submitQaQuestion(sub){
-  const q=$('qaNewQ').value.trim(),by=$('qaNewName').value.trim()||'طالب';
-  if(q.length<4)return toast('اكتب سؤالك بوضوح',1);
-  if(by!=='طالب')sv('fci_name',by);
-  const p=userPath;
-  const res=await act('qaask',{track:p.track||'عام',dept:p.dept||'مشترك',level:p.level||'الفرقة الثانية',semester:p.semester||'الفصل الأول',subject:sub,q,by});
-  if(res)$('qaNewQ').value='';
-}
-
-async function submitQaAnswer(qid){
-  const text=$('qat-'+qid).value.trim(),by=$('qan-'+qid).value.trim()||'طالب';
-  if(!text)return toast('اكتب الإجابة أولاً',1);
-  if(by!=='طالب')sv('fci_name',by);
-  const res=await act('qaans',{id:qid,text,by});
-  if(res)$('qat-'+qid).value='';
-}
-
-async function verifyQaAns(qid,aid){await act('qaverify',{id:qid,aid})}
-async function deleteQa(qid,aid){
-  if(await askConfirm(aid?'حذف هذه الإجابة؟':'حذف السؤال بكل إجاباته؟'))await act('qadel',{id:qid,aid});
-}
-
-/* ===== إدارة إعدادات Gemini API + جلب الموديلات المتاحة تلقائياً ===== */
+/* ===== إدارة إعدادات Gemini API + التحويل التلقائي + جلب الموديلات ===== */
 const DEFAULT_AI_MODELS=[
   {id:'gemini-3.8-flash',label:'Gemini 3.8 Flash (مجاني وسريع — موصى به)'},
   {id:'gemini-4-hydrogen',label:'Gemini 4 Hydrogen (مجاني — 20 طلب/يوم)'},
@@ -2536,10 +2687,11 @@ async function loadAiCfg(){
   try{
     const a=(await api('aiget')).ai||{};
     if($('aiKeyInput'))$('aiKeyInput').placeholder=a.hasKey?'✅ المفتاح محفوظ بأمان على السيرفر (سيبه فاضي لو مش هتغيره)':'Gemini API Key من Google AI Studio';
-    if($('aiDailyLimit'))$('aiDailyLimit').value=a.dailyLimit||20;
+    if($('aiDailyLimit'))$('aiDailyLimit').value=a.dailyLimit||40;
+    if($('aiFallbacksInput'))$('aiFallbacksInput').value=a.fallbacks||'gemini-4-hydrogen, gemini-3.5-flash-lite, gemini-3.5-flash';
     const m=a.model||'gemini-3.8-flash';
     selectAiModelInDropdown(m);
-    if($('aiCfgInfo'))$('aiCfgInfo').innerHTML=(a.hasKey?'🟢 <b>مفعّل</b>':'🔴 <b>غير مفعّل</b>')+' • الموديل الحالي: <code dir="ltr">'+esc(m)+'</code> • استهلاك اليوم: <b>'+(a.usedToday||0)+' / '+(a.dailyLimit||20)+'</b>';
+    if($('aiCfgInfo'))$('aiCfgInfo').innerHTML=(a.hasKey?'🟢 <b>مفعّل</b>':'🔴 <b>غير مفعّل</b>')+' • الموديل الأساسي: <code dir="ltr">'+esc(m)+'</code> • استهلاك اليوم: <b>'+(a.usedToday||0)+' / '+(a.dailyLimit||40)+'</b>';
     if(_fetchedAiModels.length)renderFetchedAiModels(m);
   }catch(e){}
 }
@@ -2596,7 +2748,8 @@ async function aiSave(){
   const sel=$('aiModelSel').value;
   const model=sel==='custom'?$('aiCustomModel').value.trim():sel;
   if(!model)return toast('اختار أو اكتب اسم الموديل',1);
-  const res=await act('aiset',{key:$('aiKeyInput').value.trim(),model,dailyLimit:+$('aiDailyLimit').value||20});
+  const fallbacks=$('aiFallbacksInput')?$('aiFallbacksInput').value.trim():'';
+  const res=await act('aiset',{key:$('aiKeyInput').value.trim(),model,fallbacks,dailyLimit:+$('aiDailyLimit').value||40});
   if(res){$('aiKeyInput').value='';loadAiCfg()}
 }
 
@@ -2627,7 +2780,7 @@ async function suggestTagsWithAi(){
     if(j.tags)$('addTags').value=j.tags;
     if(j.type&&TYPES.includes(j.type)){$('addType').value=j.type;$('addType').dispatchEvent(new Event('change'))}
     if(j.week&&WEEKS.includes(j.week))$('addWeek').value=j.week;
-    toast('تم اقتراح الوسوم والتصنيف بواسطة Gemini Pro ✨');
+    toast('تم اقتراح الوسوم والتصنيف بالذكاء الاصطناعي ✨');
   }catch(e){toast(e.message||'خطأ',1)}
   finally{if(btn){btn.disabled=false;btn.textContent='✨ اقتراح وسوم وتصنيف بالـ AI'}}
 }

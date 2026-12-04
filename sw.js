@@ -1,10 +1,10 @@
-// FCI-Materials Service Worker (v14 Dynamic AI Models) — Network-First + Safe Navigation Fallback
-const CACHE_NAME = 'fci-materials-v14';
+// FCI-Materials Service Worker (v15 Smart AI & Clean Edition)
+const CACHE_NAME = 'fci-materials-v15';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=14',
-  './app.js?v=14',
+  './style.css?v=15',
+  './app.js?v=15',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

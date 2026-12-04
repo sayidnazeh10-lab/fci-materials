@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
   <div id="bg" aria-hidden="true"><div class="bg-dots"></div></div>
@@ -88,7 +88,8 @@
           <button type="button" id="rdPrev" class="rd-btn" onclick="stepReader(-1)" title="الملف السابق (السهم الأيمن)">▶ <span class="rd-lbl">السابق</span></button>
           <button type="button" id="rdNext" class="rd-btn" onclick="stepReader(1)" title="الملف التالي (السهم الأيسر)"><span class="rd-lbl">التالي</span> ◀</button>
           <button type="button" id="rdDone" class="rd-btn" onclick="toggleReaderDone()" title="تحديد كمكتمل">✔ <span class="rd-lbl">تم</span></button>
-          <button type="button" id="rdAi" class="rd-btn" onclick="askAiFromReader()" title="اسأل Gemini Pro عن الملف">🤖 <span class="rd-lbl">شرح AI</span></button>
+          <button type="button" id="rdAi" class="rd-btn" onclick="askAiFromReader()" title="شات ذكي مع الملف ده">🤖 <span class="rd-lbl">اسأل AI</span></button>
+          <button type="button" id="rdSum" class="rd-btn" onclick="summarizeFromReader()" title="ملخص ليلة الامتحان للملف ده">🧾 <span class="rd-lbl">لخّصه</span></button>
           <button type="button" id="rdNote" class="rd-btn" onclick="openReaderNote()" title="ملاحظة على الملف">📝</button>
           <a id="rdDl" class="rd-btn" href="#" target="_blank" rel="noopener noreferrer" title="تحميل مباشر">⬇</a>
           <a id="rdExt" class="rd-btn" href="#" target="_blank" rel="noopener noreferrer" title="فتح في نافذة جديدة">↗</a>
@@ -188,8 +189,8 @@
           <button type="button" class="btn btn-ghost sm" onclick="openGlobalSearch()">🔍 بحث في كل الملفات</button>
           <button type="button" class="btn btn-ghost sm" onclick="openSaved()">🔖 المحفوظات</button>
           <button type="button" class="btn btn-ghost sm" onclick="openContribute()">➕ ساهم بملف</button>
-          <button type="button" class="btn btn-ghost sm" onclick="switchMainView('aiView');switchAiTab('tutor')">🤖 المساعد الذكي</button>
-          <button type="button" class="btn btn-ghost sm" onclick="switchMainView('aiView');switchAiTab('leaderboard')">🏆 لوحة الشرف</button>
+          <button type="button" class="btn btn-ghost sm" onclick="switchMainView('aiView');switchAiTab('tutor')">💬 شات المذاكرة AI</button>
+          <button type="button" class="btn btn-ghost sm" onclick="switchMainView('aiView');switchAiTab('flashcards')">🃏 بطاقات المراجعة</button>
         </div>
       </section>
 
@@ -465,45 +466,125 @@
     </section>
 
 
-    <!-- ==================== 4.5 AI CAMPUS HUB (GEMINI PRO, QUIZZES, LEADERBOARD, ROADMAP) ==================== -->
+    <!-- ==================== 4.5 SMART AI STUDY SUITE (CHAT + VISION + CHEAT SHEET + FLASHCARDS + QUIZZES) ==================== -->
     <section id="aiView" class="drawer-label" hidden>
       <div class="chosen-level-bar hero-bar">
-        <span>🤖 مركز الذكاء الاصطناعي والاختبارات التفاعلية والخريطة الدراسية</span>
-        <span id="aiStatusPill" class="path-pill">Gemini Pro</span>
+        <span>🤖 استوديو المذاكرة الذكي بالذكاء الاصطناعي</span>
+        <span id="aiStatusPill" class="path-pill">Gemini AI</span>
       </div>
 
       <div class="hub-subtabs" role="tablist">
-        <button type="button" class="hub-stab active" data-ai-tab="tutor" onclick="switchAiTab('tutor')">🤖 المساعد الذكي (Pro)</button>
-        <button type="button" class="hub-stab" data-ai-tab="quizzes" onclick="switchAiTab('quizzes')">🧪 بنك الاختبارات ومولّد MCQ</button>
-        <button type="button" class="hub-stab" data-ai-tab="leaderboard" onclick="switchAiTab('leaderboard')">🏆 لوحة شرف المساهمين</button>
-        <button type="button" class="hub-stab" data-ai-tab="roadmap" onclick="switchAiTab('roadmap')">🗺️ خريطة المقررات</button>
+        <button type="button" class="hub-stab active" data-ai-tab="tutor" onclick="switchAiTab('tutor')">💬 شات المذاكرة + صور</button>
+        <button type="button" class="hub-stab" data-ai-tab="summary" onclick="switchAiTab('summary')">🧾 ملخص ليلة الامتحان</button>
+        <button type="button" class="hub-stab" data-ai-tab="flashcards" onclick="switchAiTab('flashcards')">🃏 بطاقات المراجعة</button>
+        <button type="button" class="hub-stab" data-ai-tab="quizzes" onclick="switchAiTab('quizzes')">🧪 الاختبارات التفاعلية</button>
       </div>
 
-      <!-- Sub-tab 1: AI Study Tutor -->
+      <!-- Sub-tab 1: Multi-Turn AI Chat + Image Solver + Drive Lecture Context -->
       <div id="aiTab-tutor" class="ai-subpanel">
         <div class="acard">
-          <h3>🤖 مساعد المذاكرة الذكي (Gemini Pro)</h3>
-          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اسأل عن أي مفهوم أو مسألة أو الصق كود مش فاهمه وهيشرحهولك بالعامية المصرية خطوة بخطوة مع أمثلة.</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <h3 style="margin:0">💬 شات المذاكرة الذكي</h3>
+            <button type="button" class="btn btn-ghost sm" onclick="clearAiChat()">🧹 محادثة جديدة</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اسأل وكمل حوارك مع الذكاء الاصطناعي، أو اختار ملف محاضرة يسألك ويشرحلك منه مباشرة، أو ارفع صورة مسألة/سلايد عشان يحلّها خطوة بخطوة.</p>
+
           <div class="form-grid" style="margin-bottom:10px">
             <input type="text" id="aiTutorSubj" list="dlSubjects" class="form-input" placeholder="اسم المادة (اختياري — مثال: تراكيب البيانات)">
             <select id="aiTutorMode" class="form-select">
               <option value="explain">💡 شرح وتبسيط المفهوم</option>
               <option value="code">💻 شرح أو حل كود برمجي</option>
               <option value="summary">📝 تلخيص نقاط للامتحان</option>
+              <option value="exam">🎯 أسئلة امتحان متوقعة</option>
             </select>
           </div>
-          <input type="hidden" id="aiTutorFile" value="">
-          <div id="aiTutorContextBadge" style="display:none;margin-bottom:8px;font-size:12px"></div>
-          <textarea id="aiTutorPrompt" rows="4" class="form-input" placeholder="اكتب سؤالك هنا أو الصق الكود/الفقرة اللي عايز تفهمها..."></textarea>
-          <div class="row" style="margin-top:10px">
-            <button type="button" id="aiTutorSendBtn" class="btn" style="flex:1" onclick="askAiTutor()">✨ اسأل Gemini Pro</button>
-            <button type="button" class="btn btn-ghost sm" onclick="$('aiTutorPrompt').value='';$('aiTutorReply').innerHTML=''">مسح</button>
+
+          <div class="row" style="margin-bottom:10px">
+            <select id="aiChatFileSel" class="form-select" style="flex:1;min-width:200px" onchange="syncAiChatFile()">
+              <option value="">📄 بدون ملف مرفق (اسأل بحرية أو اختار محاضرة من مسارك)</option>
+            </select>
+            <button type="button" class="btn btn-ghost sm" onclick="$('aiImgInput').click()">📸 إرفاق صورة مسألة/سلايد</button>
+            <input type="file" id="aiImgInput" accept="image/*" hidden>
           </div>
-          <div id="aiTutorReply"></div>
+
+          <input type="hidden" id="aiTutorFile" value="">
+          <input type="hidden" id="aiTutorFileId" value="">
+          <div id="aiTutorContextBadge" style="display:none;margin-bottom:8px;font-size:12px"></div>
+          <div id="aiImgPreviewBox" style="display:none"></div>
+
+          <div id="aiChatThread" class="chat-thread">
+            <div class="chat-empty">👋 أهلاً بك! اكتب سؤالك، أو اختار ملف محاضرة من القائمة فوق، أو صوّر مسألة وهنبدأ نذاكر سوا خطوة بخطوة.</div>
+          </div>
+
+          <div class="chat-quick-chips">
+            <button type="button" class="chat-qchip" onclick="useAiQuickChip('اشرحلي ده بالعامية المصرية مع مثال بسيط')">💡 بصّطها بالعامية</button>
+            <button type="button" class="chat-qchip" onclick="useAiQuickChip('اديني مثال عملي بالكود واشرحه سطر بسطر')">💻 مثال بالكود</button>
+            <button type="button" class="chat-qchip" onclick="useAiQuickChip('استخرج أهم القوانين والمصطلحات الإنجليزي والعربي من الجزء ده')">📐 القوانين والمصطلحات</button>
+            <button type="button" class="chat-qchip" onclick="useAiQuickChip('إيه أهم أسئلة الامتحان اللي ممكن تيجي في الجزء ده بإجاباتها؟')">🎯 أسئلة متوقعة</button>
+          </div>
+
+          <textarea id="aiTutorPrompt" rows="3" class="form-input" placeholder="اكتب سؤالك هنا (أو اضغط Ctrl+Enter للإرسال)..."></textarea>
+          <div class="row" style="margin-top:8px">
+            <button type="button" id="aiTutorSendBtn" class="btn" style="flex:1" onclick="askAiTutor()">✨ إرسال للذكاء الاصطناعي</button>
+          </div>
         </div>
       </div>
 
-      <!-- Sub-tab 2: Interactive Quiz Bank + AI Quiz Generator -->
+      <!-- Sub-tab 2: 1-Click Lecture Cheat Sheet & Formula Extractor -->
+      <div id="aiTab-summary" class="ai-subpanel" hidden>
+        <div class="acard">
+          <h3>🧾 ملخص ليلة الامتحان وورقة القوانين (بضغطة واحدة)</h3>
+          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اختار أي محاضرة PDF/Docs من مسارك وهيقرأها السيرفر تلقائياً ويطلعلك الزتونة + المصطلحات إنجليزي/عربي + القوانين + أسئلة متوقعة (مع كاش مشترك سريع للدفعة كلها).</p>
+          <div class="form-grid" style="margin-bottom:8px">
+            <select id="aiSumFileSel" class="form-select" onchange="syncAiSumFile()">
+              <option value="">📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)</option>
+            </select>
+            <select id="aiSumStyle" class="form-select">
+              <option value="cheat">🧾 ملخص ليلة الامتحان الشامل (الزتونة + المصطلحات + القوانين + أسئلة)</option>
+              <option value="formulas">📐 ورقة القوانين والمعادلات والأكواد والمصطلحات فقط</option>
+            </select>
+          </div>
+          <input type="text" id="aiSumSubj" list="dlSubjects" class="form-input" style="margin-bottom:8px" placeholder="اسم المادة (اختياري لو اخترت ملف)">
+          <textarea id="aiSumText" rows="4" class="form-input" placeholder="أو الصق نص المحاضرة / اكتب عناوين الشابتر هنا لو مختارتش ملف من فوق..."></textarea>
+          <div class="row" style="margin-top:10px">
+            <button type="button" id="aiSumBtn" class="btn btn-warning" style="flex:1" onclick="generateCheatSheet(false)">🧾 استخراج ملخص ليلة الامتحان</button>
+          </div>
+          <div id="aiSumOutput"></div>
+        </div>
+      </div>
+
+      <!-- Sub-tab 3: Interactive 3D Flip Flashcards (AI + Manual Local Decks) -->
+      <div id="aiTab-flashcards" class="ai-subpanel" hidden>
+        <div class="two-col">
+          <div class="acard" style="margin-bottom:0">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+              <h3 style="margin:0">🃏 بطاقات المراجعة المحفوظة</h3>
+              <button type="button" class="btn btn-ghost sm" onclick="openAddFlashcardModal()">➕ بطاقة يدوية</button>
+            </div>
+            <div id="fcDeckArea"></div>
+          </div>
+
+          <div class="acard" style="margin-bottom:0">
+            <h3>⚡ توليد بطاقات مراجعة من محاضرة أو نص</h3>
+            <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اختار ملف محاضرة أو الصق ملخص، وهيتعملك بطاقات قلابّة (سؤال على الوش وإجابة على الضهر) تتحفظ على جهازك وتراجعها حتى بدون نت.</p>
+            <select id="aiFcFileSel" class="form-select" style="margin-bottom:8px" onchange="syncAiFcFile()">
+              <option value="">📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)</option>
+            </select>
+            <div class="form-grid" style="margin-bottom:8px">
+              <input type="text" id="aiFcSubj" list="dlSubjects" class="form-input" placeholder="اسم المادة">
+              <select id="aiFcCount" class="form-select">
+                <option value="6">6 بطاقات</option>
+                <option value="10" selected>10 بطاقات</option>
+                <option value="15">15 بطاقة</option>
+              </select>
+            </div>
+            <textarea id="aiFcText" rows="4" class="form-input" placeholder="أو الصق نص المحاضرة أو اكتب أهم المواضيع..."></textarea>
+            <button type="button" id="aiFcGenBtn" class="btn btn-success" style="width:100%;margin-top:10px" onclick="generateAiFlashcards()">🃏 ولّد بطاقات المراجعة الآن</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-tab 4: Interactive Quiz Bank + AI Quiz Generator (from File OR Text) -->
       <div id="aiTab-quizzes" class="ai-subpanel" hidden>
         <div class="two-col">
           <div class="acard" style="margin-bottom:0">
@@ -516,8 +597,11 @@
           </div>
 
           <div class="acard" style="margin-bottom:0">
-            <h3>⚡ مولّد الكويزات الفوري بالذكاء الاصطناعي</h3>
-            <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">الصق ملخص المحاضرة أو اكتب اسم الموضوع، وهيتعملك اختبار MCQ فوري بتايمر وتصحيح تلقائي.</p>
+            <h3>⚡ مولّد الكويزات الفوري (من ملف محاضرة أو نص)</h3>
+            <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اختار ملف محاضرة مباشرة من مسارك أو الصق ملخص، وهيتعملك اختبار MCQ فوري بتايمر وتصحيح تلقائي.</p>
+            <select id="aiQuizFileSel" class="form-select" style="margin-bottom:8px" onchange="syncAiQuizFile()">
+              <option value="">📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)</option>
+            </select>
             <input type="text" id="aiQuizSubj" list="dlSubjects" class="form-input" placeholder="اسم المادة (مثال: نظم التشغيل)">
             <div class="form-grid" style="margin-top:8px">
               <select id="aiQuizCount" class="form-select">
@@ -531,47 +615,12 @@
                 <option value="صعب">مستوى صعب (امتحان)</option>
               </select>
             </div>
-            <textarea id="aiQuizText" rows="5" class="form-input" style="margin-top:8px" placeholder="الصق نص المحاضرة أو الملخص أو اكتب الموضوعات اللي عايز تمتحن فيها..."></textarea>
+            <textarea id="aiQuizText" rows="4" class="form-input" style="margin-top:8px" placeholder="أو الصق نص المحاضرة أو اكتب الموضوعات اللي عايز تمتحن فيها..."></textarea>
             <button type="button" id="aiQuizGenBtn" class="btn btn-warning" style="width:100%;margin-top:10px" onclick="generateAiQuiz()">⚡ ولّد الاختبار وابدأ الآن</button>
           </div>
         </div>
       </div>
-
-      <!-- Sub-tab 3: Contributors Leaderboard -->
-      <div id="aiTab-leaderboard" class="ai-subpanel" hidden>
-        <div class="acard">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-            <h3 style="margin:0">🏆 لوحة شرف المساهمين</h3>
-            <button type="button" class="btn btn-success sm" onclick="openContribute()">➕ ساهم بملف وادخل اللوحة</button>
-          </div>
-          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 12px">تكريم للطلاب والمشرفين اللي ساهموا بملخصات ومحاضرات وامتحانات لمساعدة زمايلهم في الكلية.</p>
-          <div id="leaderboardList"></div>
-        </div>
-      </div>
-
-      <!-- Sub-tab 4: Course Roadmap & Prerequisites -->
-      <div id="aiTab-roadmap" class="ai-subpanel" hidden>
-        <div class="acard">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-            <h3 style="margin:0">🗺️ خريطة المقررات والمتطلبات السابقة</h3>
-            <button type="button" id="addRoadBtn" class="btn btn-success sm owner-only" style="display:none" onclick="openAddRoadModal()">➕ إضافة مقرر للخريطة</button>
-          </div>
-          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 12px">علّم على المواد اللي اجتزتها (✔) عشان تعرف فوراً إيه المواد المفتوحة لك في التسجيل (🔓) وإيه اللي مقفول بسبب متطلب سابق (🔒).</p>
-          <div class="row" style="margin-bottom:12px">
-            <select id="roadDeptSel" class="form-select" style="max-width:260px" onchange="renderRoadmap()">
-              <option value="الذكاء الاصطناعي">🤖 الذكاء الاصطناعي (خاص)</option>
-              <option value="هندسة البرمجيات">💻 هندسة البرمجيات (خاص)</option>
-              <option value="الأمن السيبراني">🛡️ الأمن السيبراني (خاص)</option>
-              <option value="نظم المعلومات الحيوية">🧬 نظم المعلومات الحيوية (خاص)</option>
-              <option value="الأقسام العامة">🏛️ الأقسام العامة</option>
-            </select>
-            <span id="roadStatsBadge" class="tag"></span>
-          </div>
-          <div id="roadmapContent"></div>
-        </div>
-      </div>
     </section>
-
     <!-- ==================== 5. ADMIN LOGIN & DASHBOARD ==================== -->
     <section id="adminLogin" class="drawer-label" hidden>
       <h2>دخول الإدارة 🔐</h2>
@@ -630,7 +679,6 @@
           <button type="button" class="tile" onclick="exportCsv()"><span>📤</span>تصدير CSV</button>
           <button type="button" class="tile" onclick="openQrModal()"><span>📱</span>QR للموقع</button>
           <button type="button" class="tile" onclick="openAddQuizModal()"><span>🧪</span>إضافة اختبار MCQ</button>
-          <button type="button" class="tile owner-only" onclick="openAddRoadModal()"><span>🗺️</span>إضافة للخريطة</button>
         </div>
       </div>
 
@@ -804,8 +852,9 @@
               <option value="custom">✏️ اسم موديل مخصص...</option>
             </select>
             <input id="aiCustomModel" type="text" class="form-input" placeholder="اكتب اسم الموديل (مثال: gemini-3.8-flash)" style="display:none" dir="ltr">
-            <input id="aiDailyLimit" type="number" min="1" max="5000" value="20" class="form-input" placeholder="الحد اليومي للطلبات (مثال: 20 للباقة المجانية)">
+            <input id="aiDailyLimit" type="number" min="1" max="5000" value="40" class="form-input" placeholder="الحد اليومي للطلبات (مثال: 40)">
           </div>
+          <input id="aiFallbacksInput" type="text" class="form-input" style="margin-top:8px" dir="ltr" placeholder="موديلات التحويل التلقائي (مثال: gemini-4-hydrogen, gemini-3.5-flash-lite)">
           <p id="aiCfgInfo" style="font-size:12px;margin:8px 0 0;color:var(--text-muted)"></p>
           <div class="row" style="margin-top:8px">
             <button type="button" class="btn" onclick="aiSave()">💾 حفظ الإعدادات</button>
@@ -854,6 +903,6 @@
 
   <button type="button" id="scrollTopBtn" class="scroll-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة للأعلى" aria-label="الأعلى">↑</button>
 
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
