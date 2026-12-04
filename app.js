@@ -2001,7 +2001,7 @@ window.addEventListener('load',bootApp);
    ========================================================================== */
 let activeAiTab='tutor';
 let _aiChatHistory=[];
-let _pendingAiImage=null;
+let _aiUploads={chat:null,summary:null,flashcards:null,quiz:null};
 let _lastCheatSheetText='';
 let _activeQuiz=null,_quizAnswers={},_quizSubmitted=false,_quizTimer=null,_quizSecLeft=0,_lastGeneratedQuiz=null;
 let fcDecks=sanitizeLocalArr(ld('fci_flashcards',[]),'fcd_');
@@ -2165,42 +2165,93 @@ function openCheatSheetForFile(id){
   generateCheatSheet(false);
 }
 
-function clearAiImage(){
-  _pendingAiImage=null;
-  if($('aiImgInput'))$('aiImgInput').value='';
-  if($('aiImgPreviewBox')){$('aiImgPreviewBox').style.display='none';$('aiImgPreviewBox').innerHTML=''}
+const AI_LOCAL_TEXT_EXTS=new Set(['txt','md','csv','tsv','json','xml','yaml','yml','ini','cfg','conf','log','tex','bib','sql','py','js','mjs','ts','jsx','tsx','c','cpp','cc','cxx','h','hpp','java','cs','php','rb','go','rs','swift','kt','dart','r','m','sh','bash','ps1','bat','css','scss','html','htm','svg','vue','svelte','ipynb','rtf']);
+const AI_UPLOAD_UI={
+  chat:{inId:'aiImgInput',boxId:'aiImgPreviewBox'},
+  summary:{inId:'aiSumUploadIn',boxId:'aiSumUploadBox'},
+  flashcards:{inId:'aiFcUploadIn',boxId:'aiFcUploadBox'},
+  quiz:{inId:'aiQuizUploadIn',boxId:'aiQuizUploadBox'}
+};
+function clearAiUpload(slot){
+  _aiUploads[slot]=null;
+  const ui=AI_UPLOAD_UI[slot];if(!ui)return;
+  if($(ui.inId))$(ui.inId).value='';
+  if($(ui.boxId)){$(ui.boxId).style.display='none';$(ui.boxId).innerHTML=''}
 }
-
-if($('aiImgInput'))$('aiImgInput').addEventListener('change',e=>{
-  const file=e.target.files&&e.target.files[0];if(!file)return;
-  if(!file.type.startsWith('image/'))return toast('اختار ملف صورة فقط',1);
+function clearAiImage(){clearAiUpload('chat')}
+function renderAiUploadPreview(slot){
+  const ui=AI_UPLOAD_UI[slot],up=_aiUploads[slot];
+  if(!ui||!$(ui.boxId))return;
+  if(!up){$(ui.boxId).style.display='none';$(ui.boxId).innerHTML='';return}
+  $(ui.boxId).style.display='block';
+  $(ui.boxId).innerHTML=`<div class="upload-pill">${up.preview?`<img src="${up.preview}" alt="معاينة">`:'📎'}<span>${esc(up.name)} (${esc(up.sizeLabel)})</span><button type="button" class="btn btn-danger sm" onclick="clearAiUpload('${slot}')">✕</button></div>`;
+}
+function handleUniversalAiFile(slot,file){
+  if(!file)return;
+  const name=file.name||'ملف';
+  const ext=(name.toLowerCase().match(/\.([a-z0-9]{1,8})$/)||[])[1]||'';
+  const mime=(file.type||'').toLowerCase();
+  // 1) الصور -> ضغط ذكي تلقائي
+  if(mime.startsWith('image/')&&mime!=='image/svg+xml'){
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const maxDim=1280;
+        let w=img.width,h=img.height;
+        if(w>maxDim||h>maxDim){const r=Math.min(maxDim/w,maxDim/h);w=Math.round(w*r);h=Math.round(h*r)}
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(img,0,0,w,h);
+        const dataUrl=cv.toDataURL('image/jpeg',0.76);
+        const b64=dataUrl.split(',')[1]||'';
+        if(b64.length>2400000)return toast('الصورة كبيرة جداً حتى بعد الضغط',1);
+        _aiUploads[slot]={name,mime:'image/jpeg',data:b64,preview:dataUrl,sizeLabel:Math.round(b64.length*0.75/1024)+' KB'};
+        renderAiUploadPreview(slot);
+        toast('تم تجهيز الصورة 📸');
+      };
+      img.onerror=()=>toast('تعذر قراءة الصورة',1);
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
+  // 2) ملفات النص والأكواد وJupyter -> قراءة فورية كنص في المتصفح
+  if(AI_LOCAL_TEXT_EXTS.has(ext)||mime.startsWith('text/')||mime==='application/json'){
+    if(file.size>1.5*1024*1024)return toast('حجم الملف النصي أكبر من 1.5 ميجا',1);
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const txt=String(reader.result||'');
+      if(!txt.trim())return toast('الملف فاضي',1);
+      _aiUploads[slot]={name,mime:mime||'text/plain',textContent:txt.slice(0,40000),sizeLabel:Math.max(1,Math.round(file.size/1024))+' KB'};
+      renderAiUploadPreview(slot);
+      toast('تم تجهيز الملف «'+name+'» 📎');
+    };
+    reader.readAsText(file);
+    return;
+  }
+  // 3) أي ملف آخر (PDF, PPTX, DOCX, XLSX, ODF, EPUB, ZIP, MP3/WAV, إلخ) -> إرسال Base64 للسيرفر لفكه وقراءته
+  if(file.size>2.35*1024*1024){
+    return toast('الرفع المباشر من الجهاز يدعم حتى 2.3 ميجا — للملفات الأكبر (حتى 20 ميجا) ارفعها في جوجل درايف واختارها من القائمة!',1);
+  }
   const reader=new FileReader();
   reader.onload=()=>{
-    const img=new Image();
-    img.onload=()=>{
-      const maxDim=1024;
-      let w=img.width,h=img.height;
-      if(w>maxDim||h>maxDim){
-        const r=Math.min(maxDim/w,maxDim/h);
-        w=Math.round(w*r);h=Math.round(h*r);
-      }
-      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
-      cv.getContext('2d').drawImage(img,0,0,w,h);
-      const dataUrl=cv.toDataURL('image/jpeg',0.72);
-      const b64=dataUrl.split(',')[1]||'';
-      if(b64.length>480000)return toast('الصورة كبيرة جداً حتى بعد الضغط — جرّب صورة أوضح/أصغر',1);
-      _pendingAiImage={mime:'image/jpeg',data:b64,preview:dataUrl};
-      const box=$('aiImgPreviewBox');
-      if(box){
-        box.style.display='block';
-        box.innerHTML=`<div class="chat-img-preview"><img src="${dataUrl}" alt="صورة مرفقة"><span>📸 تم تجهيز الصورة للتحليل (${Math.round(b64.length*0.75/1024)} KB)</span><button type="button" class="btn btn-danger sm" onclick="clearAiImage()">✕</button></div>`;
-      }
-      toast('تم إرفاق الصورة — اكتب سؤالك أو اضغط إرسال فوراً 📸');
-    };
-    img.src=reader.result;
+    const res=String(reader.result||'');
+    const b64=res.indexOf(',')>-1?res.split(',')[1]:res;
+    if(!b64)return toast('تعذر قراءة الملف',1);
+    _aiUploads[slot]={name,mime:mime||'application/octet-stream',data:b64,sizeLabel:(file.size>=1024*1024?(file.size/1024/1024).toFixed(2)+' MB':Math.max(1,Math.round(file.size/1024))+' KB')};
+    renderAiUploadPreview(slot);
+    toast('تم إرفاق «'+name+'» — جاهز للقراءة والتحليل 📎');
   };
   reader.readAsDataURL(file);
+}
+Object.keys(AI_UPLOAD_UI).forEach(slot=>{
+  const inp=$(AI_UPLOAD_UI[slot].inId);
+  if(inp)inp.addEventListener('change',e=>{handleUniversalAiFile(slot,e.target.files&&e.target.files[0])});
 });
+function serializeAiUpload(up){
+  if(!up)return null;
+  return up.textContent!==undefined?{name:up.name,mime:up.mime,textContent:up.textContent}:{name:up.name,mime:up.mime,data:up.data};
+}
 
 if($('aiTutorPrompt'))$('aiTutorPrompt').addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();askAiTutor()}
@@ -2242,7 +2293,7 @@ function renderAiChatThread(){
     const thinkHtml=(!m.err&&m.thought)?`<details class="ai-think-box"><summary>🧠 خطوات التفكير العميق (اضغط للعرض)</summary><div class="ai-think-body">${esc(m.thought)}</div></details>`:'';
     return `<div class="chat-bubble ai${m.err?' err':''}">
       <div class="chat-bubble-head">
-        <span>${provBadge}<b>${esc(m.model||'AI')}</b>${m.fileAttached?' • 📄 قرأ الملف':''}</span>
+        <span>${provBadge}<b>${esc(m.model||'AI')}</b>${m.fileAttached?(' • 📄 قرأ '+(m.fileKind?esc(m.fileKind):'الملف')):''}</span>
         ${!m.err?`<div style="display:flex;gap:5px"><button type="button" class="pill-btn" onclick="copyText(_aiChatHistory[${idx}].text)">📋 نسخ</button><button type="button" class="pill-btn" onclick="saveAiTextToNotes(_aiChatHistory[${idx}].text,'شرح AI')">📝 حفظ</button></div>`:''}
       </div>
       ${thinkHtml}
@@ -2254,35 +2305,38 @@ function renderAiChatThread(){
 
 async function askAiTutor(){
   const q=$('aiTutorPrompt').value.trim();
-  if(!q&&!_pendingAiImage)return toast('اكتب سؤالك أو ارفع صورة المسألة الأول',1);
+  const up=_aiUploads.chat;
+  const fid=$('aiTutorFileId').value.trim();
+  if(!q&&!up&&!fid)return toast('اكتب سؤالك أو ارفع ملف/صورة أو اختار محاضرة الأول',1);
   const btn=$('aiTutorSendBtn');
-  const imgPayload=_pendingAiImage?{mime:_pendingAiImage.mime,data:_pendingAiImage.data}:null;
-  const imgPreview=_pendingAiImage?_pendingAiImage.preview:'';
+  const upPayload=serializeAiUpload(up);
+  const imgPreview=(up&&up.preview)?up.preview:'';
   const histForApi=_aiChatHistory.filter(x=>!x.err).slice(-8).map(x=>({role:x.role,text:x.text}));
-  _aiChatHistory.push({role:'user',text:q||'📸 اشرح وحل الصورة دي خطوة بخطوة',preview:imgPreview});
+  const userLabel=q||(up?('📎 حلل واشرح الملف: '+up.name):'📄 اشرح المحاضرة المرفقة خطوة بخطوة');
+  _aiChatHistory.push({role:'user',text:userLabel,preview:imgPreview});
   $('aiTutorPrompt').value='';
-  clearAiImage();
+  clearAiUpload('chat');
   renderAiChatThread();
   const thread=$('aiChatThread');
   const thinking=document.createElement('div');
   thinking.className='chat-bubble ai';
-  thinking.innerHTML='⏳ جاري التحليل والتفكير...';
+  thinking.innerHTML='⏳ جاري قراءة الملف والتحليل بعمق...';
   thread.appendChild(thinking);
   thread.scrollTop=thread.scrollHeight;
   btn.disabled=true;btn.textContent='⏳ بيفكّر...';
   try{
     const deep=!$('aiDeepToggle')||$('aiDeepToggle').checked;
     const j=await api('aichat',{
-      q:q||'اشرح وحل ما في الصورة خطوة بخطوة بوضوح',
+      q:q||'اقرأ وحل/اشرح ما في الملف أو الصورة المرفقة خطوة بخطوة بوضوح',
       subject:$('aiTutorSubj').value.trim(),
       file:$('aiTutorFile').value.trim(),
-      fileId:$('aiTutorFileId').value.trim(),
+      fileId:fid,
       mode:$('aiTutorMode').value,
       deep,
       history:histForApi,
-      image:imgPayload
+      upload:upPayload
     });
-    _aiChatHistory.push({role:'model',text:j.answer||'',thought:j.thought||'',model:j.model||AI_MODEL,provider:j.provider||'',fileAttached:!!j.fileAttached});
+    _aiChatHistory.push({role:'model',text:j.answer||'',thought:j.thought||'',model:j.model||AI_MODEL,provider:j.provider||'',fileAttached:!!j.fileAttached,fileKind:j.fileKind||''});
     if(j.fileNote)toast('ℹ️ '+j.fileNote);
   }catch(e){
     _aiChatHistory.push({role:'model',text:'⚠️ '+(e.message||'تعذر الاتصال بالذكاء الاصطناعي'),err:true,model:'تنبيه'});
@@ -2300,24 +2354,26 @@ function syncAiSumFile(){
 
 async function generateCheatSheet(force){
   const fileId=$('aiSumFileSel').value;
+  const upPayload=serializeAiUpload(_aiUploads.summary);
   const text=$('aiSumText').value.trim();
   const subj=$('aiSumSubj').value.trim();
   const style=$('aiSumStyle').value;
-  if(!fileId&&text.length<12)return toast('اختار ملف محاضرة أو اكتب الموضوع/النص (12 حرف على الأقل)',1);
+  if(!fileId&&!upPayload&&text.length<12)return toast('اختار ملف محاضرة أو ارفع ملف من جهازك أو اكتب النص (12 حرف على الأقل)',1);
   const btn=$('aiSumBtn'),out=$('aiSumOutput');
   btn.disabled=true;btn.textContent='⏳ بيقرأ المحاضرة ويلخّصها...';
-  out.innerHTML='<div class="ai-reply-box">⏳ جاري استخراج ملخص ليلة الامتحان والقوانين والمصطلحات...</div>';
+  out.innerHTML='<div class="ai-reply-box">⏳ جاري قراءة الملف واستخراج ملخص ليلة الامتحان والقوانين والمصطلحات...</div>';
   try{
     const deep=!$('aiSumDeep')||$('aiSumDeep').checked;
-    const j=await api('aifile',{fileId,text,subject:subj,style,deep,force:!!force});
+    const j=await api('aifile',{fileId,upload:upPayload,text,subject:subj,style,deep,force:!!force});
     _lastCheatSheetText=j.summary||'';
     const titleLbl=j.title||subj||'ملخص ليلة الامتحان';
     const provBadge=j.provider?`<span class="ai-provider-tag${j.provider==='Groq'?' groq':''}">${j.provider==='Groq'?'🚀 Groq':'✨ Gemini'}</span> `:'';
+    const kindBadge=j.fileKind?`<span class="ai-fmt-chip" style="margin-right:4px">📄 ${esc(j.fileKind)}</span>`:'';
     const thinkHtml=j.thought?`<details class="ai-think-box"><summary>🧠 خطوات التحليل العميق</summary><div class="ai-think-body">${esc(j.thought)}</div></details>`:'';
     out.innerHTML=`<div class="ai-reply-box">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--border)">
         <div>
-          ${provBadge}<b>🧾 ${esc(titleLbl)}</b>
+          ${provBadge}<b>🧾 ${esc(titleLbl)}</b> ${kindBadge}
           <small style="color:var(--text-muted);margin-right:6px">• ${esc(j.model||'')}</small>
           ${j.cached?'<span class="ai-cache-badge">⚡ جاهز من الكاش (0 رصيد)</span>':''}
         </div>
@@ -2437,14 +2493,15 @@ async function deleteFcDeck(id){
 
 async function generateAiFlashcards(){
   const fileId=$('aiFcFileSel').value;
+  const upPayload=serializeAiUpload(_aiUploads.flashcards);
   const text=$('aiFcText').value.trim();
   const subj=$('aiFcSubj').value.trim();
   const count=+$('aiFcCount').value||10;
-  if(!fileId&&text.length<12)return toast('اختار ملف محاضرة أو اكتب الموضوع/الملخص (12 حرف على الأقل)',1);
+  if(!fileId&&!upPayload&&text.length<12)return toast('اختار ملف محاضرة أو ارفع ملف من جهازك أو اكتب النص (12 حرف على الأقل)',1);
   const btn=$('aiFcGenBtn');
-  btn.disabled=true;btn.textContent='⏳ بيولّد بطاقات المراجعة...';
+  btn.disabled=true;btn.textContent='⏳ بيقرأ الملف ويولّد بطاقات المراجعة...';
   try{
-    const j=await api('aiflashcards',{fileId,text,subject:subj,count});
+    const j=await api('aiflashcards',{fileId,upload:upPayload,text,subject:subj,count});
     const deck=Object.assign({id:'fcd_'+Date.now()},j.deck);
     fcDecks.unshift(deck);
     if(fcDecks.length>20)fcDecks=fcDecks.slice(0,20);
@@ -2517,14 +2574,15 @@ function startSavedQuiz(id){
 
 async function generateAiQuiz(){
   const fileId=$('aiQuizFileSel').value;
+  const upPayload=serializeAiUpload(_aiUploads.quiz);
   const text=$('aiQuizText').value.trim();
   const subj=$('aiQuizSubj').value.trim();
-  if(!fileId&&text.length<12)return toast('اختار ملف محاضرة أو الصق فقرة/الموضوع (12 حرف على الأقل)',1);
+  if(!fileId&&!upPayload&&text.length<12)return toast('اختار ملف محاضرة أو ارفع ملف من جهازك أو الصق الموضوع (12 حرف على الأقل)',1);
   const btn=$('aiQuizGenBtn');
-  btn.disabled=true;btn.textContent='⏳ بيجهّز أسئلة الاختبار...';
+  btn.disabled=true;btn.textContent='⏳ بيقرأ الملف ويجهّز أسئلة الاختبار...';
   try{
     const j=await api('aiquiz',{
-      fileId,text,subject:subj,
+      fileId,upload:upPayload,text,subject:subj,
       count:+$('aiQuizCount').value||5,
       diff:$('aiQuizDiff').value
     });

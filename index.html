@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
   <div id="bg" aria-hidden="true"><div class="bg-dots"></div></div>
@@ -490,7 +490,17 @@
               <button type="button" class="btn btn-ghost sm" onclick="clearAiChat()">🧹 محادثة جديدة</button>
             </div>
           </div>
-          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اسأل وكمل حوارك مع الذكاء الاصطناعي، أو اختار ملف محاضرة يسألك ويشرحلك منه مباشرة، أو ارفع صورة مسألة/سلايد عشان يحلّها خطوة بخطوة.</p>
+          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 8px">اسأل وكمل حوارك مع الذكاء الاصطناعي، أو اختار أي محاضرة من درايف، أو ارفع أي ملف من جهازك (PDF، PowerPoint، Word، Excel، صورة، صوت، كود، Jupyter، ZIP) وهيقرأه ويشرحهولك مباشرة.</p>
+          <div class="ai-formats-bar">
+            <span class="ai-fmt-chip">📕 PDF</span>
+            <span class="ai-fmt-chip">📊 PPTX / Slides</span>
+            <span class="ai-fmt-chip">📘 DOCX / Docs</span>
+            <span class="ai-fmt-chip">📗 XLSX / Sheets</span>
+            <span class="ai-fmt-chip">📸 صور</span>
+            <span class="ai-fmt-chip">💻 أكواد &amp; IPYNB</span>
+            <span class="ai-fmt-chip">🗜️ ZIP &amp; EPUB</span>
+            <span class="ai-fmt-chip">🎙️ صوت/فيديو</span>
+          </div>
 
           <div class="form-grid" style="margin-bottom:10px">
             <input type="text" id="aiTutorSubj" list="dlSubjects" class="form-input" placeholder="اسم المادة (اختياري — مثال: تراكيب البيانات)">
@@ -506,8 +516,8 @@
             <select id="aiChatFileSel" class="form-select" style="flex:1;min-width:200px" onchange="syncAiChatFile()">
               <option value="">📄 بدون ملف مرفق (اسأل بحرية أو اختار محاضرة من مسارك)</option>
             </select>
-            <button type="button" class="btn btn-ghost sm" onclick="$('aiImgInput').click()">📸 إرفاق صورة مسألة/سلايد</button>
-            <input type="file" id="aiImgInput" accept="image/*" hidden>
+            <button type="button" class="btn btn-ghost sm" onclick="$('aiImgInput').click()">📎 رفع أي ملف أو صورة</button>
+            <input type="file" id="aiImgInput" hidden>
           </div>
 
           <input type="hidden" id="aiTutorFile" value="">
@@ -537,17 +547,22 @@
       <div id="aiTab-summary" class="ai-subpanel" hidden>
         <div class="acard">
           <h3>🧾 ملخص ليلة الامتحان وورقة القوانين (بضغطة واحدة)</h3>
-          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اختار أي محاضرة PDF/Docs من مسارك وهيقرأها السيرفر تلقائياً ويطلعلك الزتونة + المصطلحات إنجليزي/عربي + القوانين + أسئلة متوقعة (مع كاش مشترك سريع للدفعة كلها).</p>
+          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اختار أي محاضرة بأي صيغة (PDF، PowerPoint PPTX، Word DOCX، Excel، Docs/Slides، صور، كود، Jupyter، ZIP) من مسارك أو ارفعها من جهازك مباشرة وهيقرأها السيرفر ويطلعلك ملخص ليلة الامتحان بالكامل.</p>
           <div class="form-grid" style="margin-bottom:8px">
             <select id="aiSumFileSel" class="form-select" onchange="syncAiSumFile()">
-              <option value="">📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)</option>
+              <option value="">📄 اختار ملف محاضرة من مسارك (أو ارفع ملف / الصق نص)</option>
             </select>
             <select id="aiSumStyle" class="form-select">
               <option value="cheat">🧾 ملخص ليلة الامتحان الشامل (الزتونة + المصطلحات + القوانين + أسئلة)</option>
               <option value="formulas">📐 ورقة القوانين والمعادلات والأكواد والمصطلحات فقط</option>
             </select>
           </div>
-          <input type="text" id="aiSumSubj" list="dlSubjects" class="form-input" style="margin-bottom:8px" placeholder="اسم المادة (اختياري لو اخترت ملف)">
+          <div class="row" style="margin-bottom:8px">
+            <input type="text" id="aiSumSubj" list="dlSubjects" class="form-input" placeholder="اسم المادة (اختياري لو اخترت ملف)">
+            <button type="button" class="btn btn-ghost sm" onclick="$('aiSumUploadIn').click()">📎 رفع أي ملف من جهازك</button>
+            <input type="file" id="aiSumUploadIn" hidden>
+          </div>
+          <div id="aiSumUploadBox" style="display:none"></div>
           <textarea id="aiSumText" rows="4" class="form-input" placeholder="أو الصق نص المحاضرة / اكتب عناوين الشابتر هنا لو مختارتش ملف من فوق..."></textarea>
           <div class="row" style="margin-top:10px">
             <label class="deep-toggle"><input type="checkbox" id="aiSumDeep" checked> 🧠 تفكير عميق + فخاخ الامتحان</label>
@@ -571,9 +586,14 @@
           <div class="acard" style="margin-bottom:0">
             <h3>⚡ توليد بطاقات مراجعة من محاضرة أو نص</h3>
             <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اختار ملف محاضرة أو الصق ملخص، وهيتعملك بطاقات قلابّة (سؤال على الوش وإجابة على الضهر) تتحفظ على جهازك وتراجعها حتى بدون نت.</p>
-            <select id="aiFcFileSel" class="form-select" style="margin-bottom:8px" onchange="syncAiFcFile()">
-              <option value="">📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)</option>
-            </select>
+            <div class="row" style="margin-bottom:8px">
+              <select id="aiFcFileSel" class="form-select" style="flex:1;min-width:170px" onchange="syncAiFcFile()">
+                <option value="">📄 اختار ملف محاضرة من مسارك (أي صيغة)</option>
+              </select>
+              <button type="button" class="btn btn-ghost sm" onclick="$('aiFcUploadIn').click()">📎 رفع ملف</button>
+              <input type="file" id="aiFcUploadIn" hidden>
+            </div>
+            <div id="aiFcUploadBox" style="display:none"></div>
             <div class="form-grid" style="margin-bottom:8px">
               <input type="text" id="aiFcSubj" list="dlSubjects" class="form-input" placeholder="اسم المادة">
               <select id="aiFcCount" class="form-select">
@@ -603,9 +623,14 @@
           <div class="acard" style="margin-bottom:0">
             <h3>⚡ مولّد الكويزات الفوري (من ملف محاضرة أو نص)</h3>
             <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اختار ملف محاضرة مباشرة من مسارك أو الصق ملخص، وهيتعملك اختبار MCQ فوري بتايمر وتصحيح تلقائي.</p>
-            <select id="aiQuizFileSel" class="form-select" style="margin-bottom:8px" onchange="syncAiQuizFile()">
-              <option value="">📄 اختار ملف محاضرة من مسارك (أو الصق نص تحت)</option>
-            </select>
+            <div class="row" style="margin-bottom:8px">
+              <select id="aiQuizFileSel" class="form-select" style="flex:1;min-width:170px" onchange="syncAiQuizFile()">
+                <option value="">📄 اختار ملف محاضرة من مسارك (أي صيغة)</option>
+              </select>
+              <button type="button" class="btn btn-ghost sm" onclick="$('aiQuizUploadIn').click()">📎 رفع ملف</button>
+              <input type="file" id="aiQuizUploadIn" hidden>
+            </div>
+            <div id="aiQuizUploadBox" style="display:none"></div>
             <input type="text" id="aiQuizSubj" list="dlSubjects" class="form-input" placeholder="اسم المادة (مثال: نظم التشغيل)">
             <div class="form-grid" style="margin-top:8px">
               <select id="aiQuizCount" class="form-select">
@@ -948,6 +973,6 @@
 
   <button type="button" id="scrollTopBtn" class="scroll-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة للأعلى" aria-label="الأعلى">↑</button>
 
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

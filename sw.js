@@ -1,10 +1,10 @@
-// FCI-Materials Service Worker (v16 Hybrid Reasoning Edition)
-const CACHE_NAME = 'fci-materials-v16';
+// FCI-Materials Service Worker (v17 Universal File Reader Edition)
+const CACHE_NAME = 'fci-materials-v17';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=16',
-  './app.js?v=16',
+  './style.css?v=17',
+  './app.js?v=17',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
