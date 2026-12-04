@@ -866,7 +866,7 @@ function toggleIn(arr,v,key){const i=arr.indexOf(v);i>-1?arr.splice(i,1):arr.pus
 
 /* ===== الاتصال بـ Google Sheets API ===== */
 const API='https://script.google.com/macros/s/AKfycbyS2hyRuwqBDB5IXxlyCqM2Kzqb-j6jBDpmxlS7T4_ho1Gn1o7xSEttfcqIb1ZuthxrdQ/exec';
-let DB=fixItems(ld('fci_db',[])),REPS=[],ANN=ld('fci_ann',''),TOK='',ME='',OWNER=false,EVENTS=ld('fci_ev',[]),SCHED=ld('fci_sched',[]),QUIZZES=ld('fci_quizzes',[]),TIPS=ld('fci_tips',[]),AI_ENABLED=false,AI_MODEL='';
+let DB=fixItems(ld('fci_db',[])),REPS=[],ANN=ld('fci_ann',''),TOK='',ME='',OWNER=false,EVENTS=ld('fci_ev',[]),SCHED=ld('fci_sched',[]),QUIZZES=ld('fci_quizzes',[]),TIPS=ld('fci_tips',[]),AI_ENABLED=false,AI_MODEL='',AI_HYBRID=false;
 const hasApi=()=>/^https?:/.test(API);
 async function api(a,d={}){
   if(!hasApi())throw new Error('حط رابط الـ API في أول السكريبت');
@@ -904,6 +904,7 @@ function apply(j){
   if(Array.isArray(j.tips)){TIPS=j.tips;sv('fci_tips',TIPS)}
   if(typeof j.aiEnabled==='boolean')AI_ENABLED=j.aiEnabled;
   if(typeof j.aiModel==='string')AI_MODEL=j.aiModel;
+  if(typeof j.aiHybrid==='boolean')AI_HYBRID=j.aiHybrid;
   if(j.counts)syncLocalAdminCounts(j.counts);
   renderNotif();loadAnnouncement();updateAddDatalists();
   if(!$('studentFlow').hidden&&!$('resultsStep').hidden)render();
@@ -2007,21 +2008,39 @@ let fcDecks=sanitizeLocalArr(ld('fci_flashcards',[]),'fcd_');
 let _fcActiveDeckId=fcDecks[0]?fcDecks[0].id:'';
 let _fcIdx=0,_fcFlipped=false,_fcOnlyReview=false;
 
+window._aiCodeSnippets=[];
+function copyAiCode(idx){copyText(window._aiCodeSnippets[idx]||'')}
 function formatAiText(raw){
-  let s=esc(String(raw||''));
-  const blocks=[];
-  s=s.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,lang,code)=>{
-    const idx=blocks.length;
-    blocks.push(`<pre><code>${code.trim()}</code></pre>`);
-    return `@@CODEBLK${idx}@@`;
+  const rawStr=String(raw||'');
+  const codeRaw=[];
+  let stripped=rawStr.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,lang,code)=>{
+    const idx=codeRaw.length;
+    codeRaw.push({lang:lang||'code',code:code.trim()});
+    return `\n@@CODEBLK${idx}@@\n`;
+  });
+  let s=esc(stripped);
+  const tables=[];
+  s=s.replace(/(?:^|\n)((?:\|.+\|\n)\|[\s:|-]+\|(?:\n\|.+\|)+)/g,(_,tbl)=>{
+    const rows=tbl.trim().split('\n').map(r=>r.replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+    if(rows.length<3)return _;
+    const head=rows[0],body=rows.slice(2);
+    const tidx=tables.length;
+    tables.push(`<div class="ai-table-wrap"><table class="ai-md-table"><thead><tr>${head.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${body.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    return `\n@@TBLBLK${tidx}@@\n`;
   });
   s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
   s=s.replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>');
   s=s.replace(/^###\s+(.+)$/gm,'<h4 style="margin:10px 0 4px">$1</h4>');
   s=s.replace(/^##\s+(.+)$/gm,'<h4 style="margin:10px 0 4px;color:var(--brand)">$1</h4>');
+  s=s.replace(/^#\s+(.+)$/gm,'<h3 style="margin:12px 0 6px;color:var(--brand)">$1</h3>');
   s=s.replace(/^[-*]\s+(.+)$/gm,'• $1');
   s=s.replace(/\n/g,'<br>');
-  blocks.forEach((b,i)=>{s=s.replace(`@@CODEBLK${i}@@`,b)});
+  tables.forEach((t,i)=>{s=s.replace(`@@TBLBLK${i}@@`,t)});
+  codeRaw.forEach((c,i)=>{
+    const gIdx=window._aiCodeSnippets.push(c.code)-1;
+    const htmlCode=`<div class="code-wrap"><div class="code-wrap-head"><span>${esc(c.lang)}</span><button type="button" class="code-copy-btn" onclick="copyAiCode(${gIdx})">📋 نسخ الكود</button></div><pre><code>${esc(c.code)}</code></pre></div>`;
+    s=s.replace(`@@CODEBLK${i}@@`,htmlCode);
+  });
   return s;
 }
 
@@ -2063,7 +2082,7 @@ function switchAiTab(tab){
 }
 
 function renderAiHub(){
-  if($('aiStatusPill'))$('aiStatusPill').textContent=AI_ENABLED?('🟢 متصل'+(AI_MODEL?' ('+AI_MODEL+')':'')):'⚪ بانتظار API Key من الإدارة';
+  if($('aiStatusPill'))$('aiStatusPill').textContent=AI_ENABLED?(AI_HYBRID?'⚡ محرك هجين (Gemini + Groq)':'🟢 متصل'+(AI_MODEL?' ('+AI_MODEL+')':'')):'⚪ بانتظار API Key من الإدارة';
   if($('addQuizBankBtn'))$('addQuizBankBtn').style.display=isAdmin?'inline-flex':'none';
   populateAiFilePickers();
   switchAiTab(activeAiTab);
@@ -2219,11 +2238,14 @@ function renderAiChatThread(){
     if(m.role==='user'){
       return `<div class="chat-bubble user">${m.preview?`<img src="${m.preview}" alt="صورة">`:''}<div>${esc(m.text)}</div></div>`;
     }
+    const provBadge=m.provider?`<span class="ai-provider-tag${m.provider==='Groq'?' groq':''}">${m.provider==='Groq'?'🚀 Groq':'✨ Gemini'}</span> `:'';
+    const thinkHtml=(!m.err&&m.thought)?`<details class="ai-think-box"><summary>🧠 خطوات التفكير العميق (اضغط للعرض)</summary><div class="ai-think-body">${esc(m.thought)}</div></details>`:'';
     return `<div class="chat-bubble ai${m.err?' err':''}">
       <div class="chat-bubble-head">
-        <span>🤖 <b>${esc(m.model||'Gemini AI')}</b>${m.fileAttached?' • 📄 قرأ الملف':''}</span>
+        <span>${provBadge}<b>${esc(m.model||'AI')}</b>${m.fileAttached?' • 📄 قرأ الملف':''}</span>
         ${!m.err?`<div style="display:flex;gap:5px"><button type="button" class="pill-btn" onclick="copyText(_aiChatHistory[${idx}].text)">📋 نسخ</button><button type="button" class="pill-btn" onclick="saveAiTextToNotes(_aiChatHistory[${idx}].text,'شرح AI')">📝 حفظ</button></div>`:''}
       </div>
+      ${thinkHtml}
       <div>${m.err?esc(m.text):formatAiText(m.text)}</div>
     </div>`;
   }).join('');
@@ -2249,16 +2271,18 @@ async function askAiTutor(){
   thread.scrollTop=thread.scrollHeight;
   btn.disabled=true;btn.textContent='⏳ بيفكّر...';
   try{
+    const deep=!$('aiDeepToggle')||$('aiDeepToggle').checked;
     const j=await api('aichat',{
       q:q||'اشرح وحل ما في الصورة خطوة بخطوة بوضوح',
       subject:$('aiTutorSubj').value.trim(),
       file:$('aiTutorFile').value.trim(),
       fileId:$('aiTutorFileId').value.trim(),
       mode:$('aiTutorMode').value,
+      deep,
       history:histForApi,
       image:imgPayload
     });
-    _aiChatHistory.push({role:'model',text:j.answer||'',model:j.model||AI_MODEL,fileAttached:!!j.fileAttached});
+    _aiChatHistory.push({role:'model',text:j.answer||'',thought:j.thought||'',model:j.model||AI_MODEL,provider:j.provider||'',fileAttached:!!j.fileAttached});
     if(j.fileNote)toast('ℹ️ '+j.fileNote);
   }catch(e){
     _aiChatHistory.push({role:'model',text:'⚠️ '+(e.message||'تعذر الاتصال بالذكاء الاصطناعي'),err:true,model:'تنبيه'});
@@ -2284,13 +2308,16 @@ async function generateCheatSheet(force){
   btn.disabled=true;btn.textContent='⏳ بيقرأ المحاضرة ويلخّصها...';
   out.innerHTML='<div class="ai-reply-box">⏳ جاري استخراج ملخص ليلة الامتحان والقوانين والمصطلحات...</div>';
   try{
-    const j=await api('aifile',{fileId,text,subject:subj,style,force:!!force});
+    const deep=!$('aiSumDeep')||$('aiSumDeep').checked;
+    const j=await api('aifile',{fileId,text,subject:subj,style,deep,force:!!force});
     _lastCheatSheetText=j.summary||'';
     const titleLbl=j.title||subj||'ملخص ليلة الامتحان';
+    const provBadge=j.provider?`<span class="ai-provider-tag${j.provider==='Groq'?' groq':''}">${j.provider==='Groq'?'🚀 Groq':'✨ Gemini'}</span> `:'';
+    const thinkHtml=j.thought?`<details class="ai-think-box"><summary>🧠 خطوات التحليل العميق</summary><div class="ai-think-body">${esc(j.thought)}</div></details>`:'';
     out.innerHTML=`<div class="ai-reply-box">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--border)">
         <div>
-          <b>🧾 ${esc(titleLbl)}</b>
+          ${provBadge}<b>🧾 ${esc(titleLbl)}</b>
           <small style="color:var(--text-muted);margin-right:6px">• ${esc(j.model||'')}</small>
           ${j.cached?'<span class="ai-cache-badge">⚡ جاهز من الكاش (0 رصيد)</span>':''}
         </div>
@@ -2300,6 +2327,7 @@ async function generateCheatSheet(force){
           ${fileId?`<button type="button" class="pill-btn" onclick="generateCheatSheet(true)">🔄 توليد جديد</button>`:''}
         </div>
       </div>
+      ${thinkHtml}
       <div>${formatAiText(j.summary)}</div>
     </div>`;
   }catch(e){
@@ -2659,24 +2687,33 @@ async function deleteTip(id){
   }
 }
 
-/* ===== إدارة إعدادات Gemini API + التحويل التلقائي + جلب الموديلات ===== */
+/* ===== إدارة المحرك الهجين (Gemini + Groq) + جلب الموديلات تلقائياً ===== */
 const DEFAULT_AI_MODELS=[
-  {id:'gemini-3.8-flash',label:'Gemini 3.8 Flash (مجاني وسريع — موصى به)'},
-  {id:'gemini-4-hydrogen',label:'Gemini 4 Hydrogen (مجاني — 20 طلب/يوم)'},
-  {id:'gemini-3.1-pro-preview',label:'Gemini 3.1 Pro Preview (يتطلب Billing)'},
-  {id:'gemini-flash-latest',label:'Gemini Flash Latest'},
-  {id:'gemini-pro-latest',label:'Gemini Pro Latest'}
+  {id:'gemini-4-hydrogen',label:'Gemini 4 Hydrogen (مجاني وقوي — موصى به)'},
+  {id:'gemini-3.8-flash',label:'Gemini 3.8 Flash (مجاني وسريع)'},
+  {id:'gemini-3.5-flash-lite',label:'Gemini 3.5 Flash Lite (مجاني خفيف)'},
+  {id:'gemini-3.1-pro-preview',label:'Gemini 3.1 Pro Preview (يتطلب Billing)'}
 ];
-let _fetchedAiModels=[];
+const DEFAULT_GROQ_MODELS=[
+  {id:'llama-3.3-70b-versatile',label:'Llama 3.3 70B Versatile (قوي جداً في العربي والكود)'},
+  {id:'qwen/qwen3-32b',label:'Qwen 3 32B (تفكير عميق + رياضيات وبرمجة)'},
+  {id:'openai/gpt-oss-120b',label:'GPT-OSS 120B (عملاق للتفكير العميق)'},
+  {id:'llama-3.1-8b-instant',label:'Llama 3.1 8B Instant (فائق السرعة)'}
+];
+let _fetchedAiModels=[],_fetchedGroqModels=[];
 
 function syncAiCustomModel(){
   const sel=$('aiModelSel'),cus=$('aiCustomModel');
   if(!sel||!cus)return;
   cus.style.display=sel.value==='custom'?'block':'none';
 }
-
-function selectAiModelInDropdown(modelId){
-  const sel=$('aiModelSel'),cus=$('aiCustomModel');
+function syncGroqCustomModel(){
+  const sel=$('groqModelSel'),cus=$('groqCustomModel');
+  if(!sel||!cus)return;
+  cus.style.display=sel.value==='custom'?'block':'none';
+}
+function selectModelIn(selId,cusId,modelId){
+  const sel=$(selId),cus=$(cusId);
   if(!sel||!cus)return;
   const hasOpt=Array.from(sel.options).some(o=>o.value===modelId);
   if(hasOpt){sel.value=modelId;cus.style.display='none'}
@@ -2686,13 +2723,23 @@ function selectAiModelInDropdown(modelId){
 async function loadAiCfg(){
   try{
     const a=(await api('aiget')).ai||{};
-    if($('aiKeyInput'))$('aiKeyInput').placeholder=a.hasKey?'✅ المفتاح محفوظ بأمان على السيرفر (سيبه فاضي لو مش هتغيره)':'Gemini API Key من Google AI Studio';
-    if($('aiDailyLimit'))$('aiDailyLimit').value=a.dailyLimit||40;
-    if($('aiFallbacksInput'))$('aiFallbacksInput').value=a.fallbacks||'gemini-4-hydrogen, gemini-3.5-flash-lite, gemini-3.5-flash';
-    const m=a.model||'gemini-3.8-flash';
-    selectAiModelInDropdown(m);
-    if($('aiCfgInfo'))$('aiCfgInfo').innerHTML=(a.hasKey?'🟢 <b>مفعّل</b>':'🔴 <b>غير مفعّل</b>')+' • الموديل الأساسي: <code dir="ltr">'+esc(m)+'</code> • استهلاك اليوم: <b>'+(a.usedToday||0)+' / '+(a.dailyLimit||40)+'</b>';
+    if($('aiKeyInput'))$('aiKeyInput').placeholder=a.hasKey?'✅ مفتاح Gemini محفوظ على السيرفر (سيبه فاضي لو مش هتغيره)':'Gemini API Key من aistudio.google.com';
+    if($('groqKeyInput'))$('groqKeyInput').placeholder=a.hasGroqKey?'✅ مفتاح Groq محفوظ على السيرفر (سيبه فاضي لو مش هتغيره)':'Groq API Key من console.groq.com (يبدأ بـ gsk_...)';
+    if($('aiDailyLimit'))$('aiDailyLimit').value=a.dailyLimit||200;
+    if($('aiRouteSel'))$('aiRouteSel').value=a.route||'smart';
+    if($('aiFallbacksInput'))$('aiFallbacksInput').value=a.fallbacks||'gemini-3.8-flash, gemini-3.5-flash-lite, gemini-3.5-flash';
+    if($('groqFallbacksInput'))$('groqFallbacksInput').value=a.groqFallbacks||'qwen/qwen3-32b, openai/gpt-oss-120b, llama-3.1-8b-instant';
+    const m=a.model||'gemini-4-hydrogen';
+    const gm=a.groqModel||'llama-3.3-70b-versatile';
+    selectModelIn('aiModelSel','aiCustomModel',m);
+    selectModelIn('groqModelSel','groqCustomModel',gm);
+    if($('aiCfgInfo')){
+      const gBadge=a.hasKey?'🟢 Gemini مفعّل':'⚪ Gemini غير مفعّل';
+      const qBadge=a.hasGroqKey?'🚀 Groq مفعّل':'⚪ Groq غير مفعّل';
+      $('aiCfgInfo').innerHTML=`<b>${gBadge}</b> (<code dir="ltr">${esc(m)}</code>) • <b>${qBadge}</b> (<code dir="ltr">${esc(gm)}</code>) • استهلاك اليوم: <b>${a.usedToday||0} / ${a.dailyLimit||200}</b>`;
+    }
     if(_fetchedAiModels.length)renderFetchedAiModels(m);
+    if(_fetchedGroqModels.length)renderFetchedGroqModels(gm);
   }catch(e){}
 }
 
@@ -2701,7 +2748,7 @@ function renderFetchedAiModels(activeId){
   if(!_fetchedAiModels.length){box.innerHTML='';return}
   box.innerHTML=`<div class="ai-models-panel">
     <div class="ai-models-head">
-      <span>✨ الموديلات المتاحة على مفتاحك (${_fetchedAiModels.length} موديل — اضغط لاختيار أي موديل)</span>
+      <span>✨ موديلات Gemini المتاحة (${_fetchedAiModels.length} — اضغط للاختيار)</span>
       <button type="button" class="pill-btn" onclick="$('aiModelsBox').innerHTML=''">إخفاء ✕</button>
     </div>
     <div class="ai-models-grid">${_fetchedAiModels.map((m,idx)=>`
@@ -2713,9 +2760,26 @@ function renderFetchedAiModels(activeId){
   </div>`;
 }
 
+function renderFetchedGroqModels(activeId){
+  const box=$('groqModelsBox');if(!box)return;
+  if(!_fetchedGroqModels.length){box.innerHTML='';return}
+  box.innerHTML=`<div class="ai-models-panel">
+    <div class="ai-models-head">
+      <span>🚀 موديلات Groq المتاحة (${_fetchedGroqModels.length} — اضغط للاختيار)</span>
+      <button type="button" class="pill-btn" onclick="$('groqModelsBox').innerHTML=''">إخفاء ✕</button>
+    </div>
+    <div class="ai-models-grid">${_fetchedGroqModels.map((m,idx)=>`
+      <button type="button" class="ai-model-chip${m.id===activeId?' active':''}" onclick="pickFetchedGroqModel(${idx})">
+        <b>${esc(m.id)}</b>
+        <code>${esc(m.owner||'Groq')}</code>
+      </button>`).join('')}
+    </div>
+  </div>`;
+}
+
 async function fetchAvailableAiModels(){
   const btn=$('aiFetchModelsBtn');
-  if(btn){btn.disabled=true;btn.textContent='⏳ جاري جلب الموديلات...'}
+  if(btn){btn.disabled=true;btn.textContent='⏳ جاري الجلب...'}
   try{
     const j=await api('aimodels',{key:$('aiKeyInput')?$('aiKeyInput').value.trim():''});
     _fetchedAiModels=Array.isArray(j.models)?j.models:[];
@@ -2724,50 +2788,93 @@ async function fetchAvailableAiModels(){
       const curSel=sel.value==='custom'?$('aiCustomModel').value.trim():sel.value;
       const liveOpts=_fetchedAiModels.map(m=>`<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.id)})</option>`).join('');
       const fallbackOpts=DEFAULT_AI_MODELS.filter(d=>!_fetchedAiModels.some(m=>m.id===d.id)).map(d=>`<option value="${esc(d.id)}">${esc(d.label)}</option>`).join('');
-      sel.innerHTML=`<optgroup label="✨ المتاحة على مفتاحك الآن (من جوجل)">${liveOpts}</optgroup>`+(fallbackOpts?`<optgroup label="خيارات شائعة">${fallbackOpts}</optgroup>`:'')+`<option value="custom">✏️ اسم موديل مخصص...</option>`;
-      selectAiModelInDropdown(curSel||j.current||_fetchedAiModels[0].id);
+      sel.innerHTML=`<optgroup label="✨ المتاحة على مفتاح Gemini">${liveOpts}</optgroup>`+(fallbackOpts?`<optgroup label="خيارات شائعة">${fallbackOpts}</optgroup>`:'')+`<option value="custom">✏️ اسم موديل Gemini مخصص...</option>`;
+      selectModelIn('aiModelSel','aiCustomModel',curSel||j.current||_fetchedAiModels[0].id);
     }
     const nowActive=sel?(sel.value==='custom'?$('aiCustomModel').value.trim():sel.value):(j.current||'');
     renderFetchedAiModels(nowActive);
-    toast(j.msg||('تم جلب '+_fetchedAiModels.length+' موديل متاح ✅'));
-  }catch(e){
-    toast(e.message||'تعذر جلب الموديلات من جوجل',1);
-  }finally{
-    if(btn){btn.disabled=false;btn.textContent='🔄 جلب الموديلات المتاحة'}
-  }
+    toast(j.msg||('تم جلب '+_fetchedAiModels.length+' موديل ✅'));
+  }catch(e){toast(e.message||'تعذر جلب موديلات Gemini',1)}
+  finally{if(btn){btn.disabled=false;btn.textContent='🔄 جلب موديلات Gemini المتاحة'}}
+}
+
+async function fetchAvailableGroqModels(){
+  const btn=$('groqFetchModelsBtn');
+  if(btn){btn.disabled=true;btn.textContent='⏳ جاري الجلب...'}
+  try{
+    const j=await api('groqmodels',{key:$('groqKeyInput')?$('groqKeyInput').value.trim():''});
+    _fetchedGroqModels=Array.isArray(j.models)?j.models:[];
+    const sel=$('groqModelSel');
+    if(sel&&_fetchedGroqModels.length){
+      const curSel=sel.value==='custom'?$('groqCustomModel').value.trim():sel.value;
+      const liveOpts=_fetchedGroqModels.map(m=>`<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('');
+      sel.innerHTML=`<optgroup label="🚀 المتاحة على مفتاح Groq">${liveOpts}</optgroup><option value="custom">✏️ اسم موديل Groq مخصص...</option>`;
+      selectModelIn('groqModelSel','groqCustomModel',curSel||j.current||_fetchedGroqModels[0].id);
+    }
+    const nowActive=sel?(sel.value==='custom'?$('groqCustomModel').value.trim():sel.value):(j.current||'');
+    renderFetchedGroqModels(nowActive);
+    toast(j.msg||('تم جلب '+_fetchedGroqModels.length+' موديل من Groq ✅'));
+  }catch(e){toast(e.message||'تعذر جلب موديلات Groq',1)}
+  finally{if(btn){btn.disabled=false;btn.textContent='🔄 جلب موديلات Groq المتاحة'}}
 }
 
 function pickFetchedAiModel(idx){
   const m=_fetchedAiModels[idx];if(!m)return;
-  selectAiModelInDropdown(m.id);
+  selectModelIn('aiModelSel','aiCustomModel',m.id);
   renderFetchedAiModels(m.id);
-  toast('تم اختيار '+m.id+' — اضغط «💾 حفظ الإعدادات» لتفعيله');
+  toast('تم اختيار '+m.id+' — اضغط «💾 حفظ كل إعدادات الذكاء الاصطناعي»');
+}
+
+function pickFetchedGroqModel(idx){
+  const m=_fetchedGroqModels[idx];if(!m)return;
+  selectModelIn('groqModelSel','groqCustomModel',m.id);
+  renderFetchedGroqModels(m.id);
+  toast('تم اختيار '+m.id+' — اضغط «💾 حفظ كل إعدادات الذكاء الاصطناعي»');
 }
 
 async function aiSave(){
   const sel=$('aiModelSel').value;
   const model=sel==='custom'?$('aiCustomModel').value.trim():sel;
-  if(!model)return toast('اختار أو اكتب اسم الموديل',1);
-  const fallbacks=$('aiFallbacksInput')?$('aiFallbacksInput').value.trim():'';
-  const res=await act('aiset',{key:$('aiKeyInput').value.trim(),model,fallbacks,dailyLimit:+$('aiDailyLimit').value||40});
-  if(res){$('aiKeyInput').value='';loadAiCfg()}
+  const gsel=$('groqModelSel').value;
+  const groqModel=gsel==='custom'?$('groqCustomModel').value.trim():gsel;
+  const res=await act('aiset',{
+    key:$('aiKeyInput').value.trim(),
+    model,
+    fallbacks:$('aiFallbacksInput')?$('aiFallbacksInput').value.trim():'',
+    groqKey:$('groqKeyInput')?$('groqKeyInput').value.trim():'',
+    groqModel,
+    groqFallbacks:$('groqFallbacksInput')?$('groqFallbacksInput').value.trim():'',
+    route:$('aiRouteSel')?$('aiRouteSel').value:'smart',
+    dailyLimit:+$('aiDailyLimit').value||200
+  });
+  if(res){
+    $('aiKeyInput').value='';
+    if($('groqKeyInput'))$('groqKeyInput').value='';
+    loadAiCfg();
+  }
 }
 
 async function aiClearKey(){
-  if(await askConfirm('حذف مفتاح Gemini API وإيقاف ميزات الذكاء الاصطناعي؟')){
+  if(await askConfirm('حذف مفتاح Gemini API؟ (سيستمر Groq في العمل للنصوص لو مفعّل)')){
     if(await act('aiset',{clearKey:true})){_fetchedAiModels=[];if($('aiModelsBox'))$('aiModelsBox').innerHTML='';loadAiCfg()}
+  }
+}
+
+async function groqClearKey(){
+  if(await askConfirm('حذف مفتاح Groq API؟ (سيستمر Gemini في العمل لو مفعّل)')){
+    if(await act('aiset',{clearGroqKey:true})){_fetchedGroqModels=[];if($('groqModelsBox'))$('groqModelsBox').innerHTML='';loadAiCfg()}
   }
 }
 
 async function aiTest(){
   const btn=$('aiTestBtn');
-  if(btn){btn.disabled=true;btn.textContent='⏳ جاري التجربة...'}
+  if(btn){btn.disabled=true;btn.textContent='⏳ جاري فحص المحركات...'}
   try{
     const j=await api('aitest');
     toast(j.msg||'متصل بنجاح ✅');
     loadAiCfg();
   }catch(e){toast(e.message||'فشل الاتصال',1)}
-  finally{if(btn){btn.disabled=false;btn.textContent='⚡ تجربة الاتصال'}}
+  finally{if(btn){btn.disabled=false;btn.textContent='⚡ تجربة الاتصال (الكل)'}}
 }
 
 async function suggestTagsWithAi(){

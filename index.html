@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <div id="bg" aria-hidden="true"><div class="bg-dots"></div></div>
@@ -485,7 +485,10 @@
         <div class="acard">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
             <h3 style="margin:0">💬 شات المذاكرة الذكي</h3>
-            <button type="button" class="btn btn-ghost sm" onclick="clearAiChat()">🧹 محادثة جديدة</button>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <label class="deep-toggle" title="تشغيل وضع التفكير العميق والتحليل الشامل مثل Pro"><input type="checkbox" id="aiDeepToggle" checked> 🧠 تفكير عميق Pro</label>
+              <button type="button" class="btn btn-ghost sm" onclick="clearAiChat()">🧹 محادثة جديدة</button>
+            </div>
           </div>
           <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اسأل وكمل حوارك مع الذكاء الاصطناعي، أو اختار ملف محاضرة يسألك ويشرحلك منه مباشرة، أو ارفع صورة مسألة/سلايد عشان يحلّها خطوة بخطوة.</p>
 
@@ -547,6 +550,7 @@
           <input type="text" id="aiSumSubj" list="dlSubjects" class="form-input" style="margin-bottom:8px" placeholder="اسم المادة (اختياري لو اخترت ملف)">
           <textarea id="aiSumText" rows="4" class="form-input" placeholder="أو الصق نص المحاضرة / اكتب عناوين الشابتر هنا لو مختارتش ملف من فوق..."></textarea>
           <div class="row" style="margin-top:10px">
+            <label class="deep-toggle"><input type="checkbox" id="aiSumDeep" checked> 🧠 تفكير عميق + فخاخ الامتحان</label>
             <button type="button" id="aiSumBtn" class="btn btn-warning" style="flex:1" onclick="generateCheatSheet(false)">🧾 استخراج ملخص ليلة الامتحان</button>
           </div>
           <div id="aiSumOutput"></div>
@@ -839,30 +843,71 @@
           <button type="button" class="btn btn-danger" onclick="clearAllData()">تصفير السيستم</button>
         </div>
         <div class="acard owner-only">
-          <h4>🤖 ربط الذكاء الاصطناعي (Gemini API)</h4>
-          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 8px">هات <b>API Key</b> من <b>Google AI Studio</b> (aistudio.google.com) وحطه هنا. المفتاح بيتحفظ على السيرفر بس ومش بيظهر للطلاب. اضغط <b>«🔄 جلب الموديلات المتاحة»</b> عشان يجيبلك الموديلات الشغّالة على مفتاحك مباشرة من جوجل.</p>
-          <input id="aiKeyInput" type="password" class="form-input" placeholder="Gemini API Key (سيبه فاضي لو مش هتغيره)" autocomplete="off">
-          <div class="form-grid" style="margin-top:8px">
-            <select id="aiModelSel" class="form-select" onchange="syncAiCustomModel()">
-              <option value="gemini-3.8-flash">Gemini 3.8 Flash (مجاني وسريع — موصى به)</option>
-              <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (مجاني — 20 طلب/يوم)</option>
-              <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro Preview (يتطلب Billing)</option>
-              <option value="gemini-flash-latest">Gemini Flash Latest</option>
-              <option value="gemini-pro-latest">Gemini Pro Latest</option>
-              <option value="custom">✏️ اسم موديل مخصص...</option>
-            </select>
-            <input id="aiCustomModel" type="text" class="form-input" placeholder="اكتب اسم الموديل (مثال: gemini-3.8-flash)" style="display:none" dir="ltr">
-            <input id="aiDailyLimit" type="number" min="1" max="5000" value="40" class="form-input" placeholder="الحد اليومي للطلبات (مثال: 40)">
+          <h4>🤖 محرك الذكاء الاصطناعي الهجين (Gemini + Groq — مجاني وقوي)</h4>
+          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 10px">اربط <b>Gemini</b> (لقراءة ملفات PDF والصور من درايف) مع <b>Groq</b> المجاني بدون فيزا من <code dir="ltr">console.groq.com</code> (لشات المذاكرة والكود والكويزات بمئات الطلبات اليومية وبموديلات عملاقة). الاتنين بيغطّوا على بعض تلقائياً!</p>
+
+          <div class="form-grid">
+            <div class="form-group" style="margin:0">
+              <label>نظام توجيه الطلبات</label>
+              <select id="aiRouteSel" class="form-select">
+                <option value="smart">⚡ ذكي (Groq للنصوص والكود + Gemini للـ PDF والصور + تحويل تلقائي)</option>
+                <option value="gemini_first">✨ Gemini أولاً ثم Groq احتياطي عند الضغط/نفاد الحصة</option>
+                <option value="groq_first">🚀 Groq أولاً للنصوص وGemini للملفات والصور</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0">
+              <label>الحد اليومي العام للطلبات</label>
+              <input id="aiDailyLimit" type="number" min="1" max="5000" value="200" class="form-input" placeholder="مثال: 200">
+            </div>
           </div>
-          <input id="aiFallbacksInput" type="text" class="form-input" style="margin-top:8px" dir="ltr" placeholder="موديلات التحويل التلقائي (مثال: gemini-4-hydrogen, gemini-3.5-flash-lite)">
-          <p id="aiCfgInfo" style="font-size:12px;margin:8px 0 0;color:var(--text-muted)"></p>
-          <div class="row" style="margin-top:8px">
-            <button type="button" class="btn" onclick="aiSave()">💾 حفظ الإعدادات</button>
-            <button type="button" id="aiFetchModelsBtn" class="btn btn-success" onclick="fetchAvailableAiModels()">🔄 جلب الموديلات المتاحة</button>
-            <button type="button" id="aiTestBtn" class="btn btn-warning" onclick="aiTest()">⚡ تجربة الاتصال</button>
-            <button type="button" class="btn btn-danger sm" onclick="aiClearKey()">إزالة المفتاح</button>
+
+          <!-- Gemini Box -->
+          <div class="ai-subbox">
+            <h5><span>✨ 1) Google Gemini API (للـ PDF والصور + الشات)</span><button type="button" class="btn btn-danger sm" onclick="aiClearKey()">إزالة مفتاح Gemini</button></h5>
+            <input id="aiKeyInput" type="password" class="form-input" placeholder="Gemini API Key من aistudio.google.com (سيبه فاضي لو مش هتغيره)" autocomplete="off">
+            <div class="form-grid" style="margin-top:8px">
+              <select id="aiModelSel" class="form-select" onchange="syncAiCustomModel()">
+                <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (مجاني وقوي — موصى به)</option>
+                <option value="gemini-3.8-flash">Gemini 3.8 Flash (مجاني وسريع)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (مجاني خفيف)</option>
+                <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro Preview (يتطلب Billing)</option>
+                <option value="custom">✏️ اسم موديل Gemini مخصص...</option>
+              </select>
+              <input id="aiCustomModel" type="text" class="form-input" placeholder="اكتب اسم الموديل (مثال: gemini-4-hydrogen)" style="display:none" dir="ltr">
+            </div>
+            <input id="aiFallbacksInput" type="text" class="form-input" style="margin-top:8px" dir="ltr" placeholder="احتياطي Gemini (مثال: gemini-3.8-flash, gemini-3.5-flash-lite, gemini-3.5-flash)">
+            <div class="row" style="margin-top:8px">
+              <button type="button" id="aiFetchModelsBtn" class="btn btn-success sm" onclick="fetchAvailableAiModels()">🔄 جلب موديلات Gemini المتاحة</button>
+            </div>
+            <div id="aiModelsBox"></div>
           </div>
-          <div id="aiModelsBox"></div>
+
+          <!-- Groq Box -->
+          <div class="ai-subbox">
+            <h5><span>🚀 2) Groq API (مجاني بدون فيزا — سرعة فائقة + تفكير عميق)</span><button type="button" class="btn btn-danger sm" onclick="groqClearKey()">إزالة مفتاح Groq</button></h5>
+            <input id="groqKeyInput" type="password" class="form-input" placeholder="Groq API Key من console.groq.com (يبدأ بـ gsk_...)" autocomplete="off">
+            <div class="form-grid" style="margin-top:8px">
+              <select id="groqModelSel" class="form-select" onchange="syncGroqCustomModel()">
+                <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile (قوي جداً في العربي والكود)</option>
+                <option value="qwen/qwen3-32b">Qwen 3 32B (تفكير عميق + رياضيات وبرمجة)</option>
+                <option value="openai/gpt-oss-120b">GPT-OSS 120B (عملاق للتفكير العميق)</option>
+                <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant (فائق السرعة)</option>
+                <option value="custom">✏️ اسم موديل Groq مخصص...</option>
+              </select>
+              <input id="groqCustomModel" type="text" class="form-input" placeholder="اكتب اسم موديل Groq..." style="display:none" dir="ltr">
+            </div>
+            <input id="groqFallbacksInput" type="text" class="form-input" style="margin-top:8px" dir="ltr" placeholder="احتياطي Groq (مثال: qwen/qwen3-32b, openai/gpt-oss-120b, llama-3.1-8b-instant)">
+            <div class="row" style="margin-top:8px">
+              <button type="button" id="groqFetchModelsBtn" class="btn btn-success sm" onclick="fetchAvailableGroqModels()">🔄 جلب موديلات Groq المتاحة</button>
+            </div>
+            <div id="groqModelsBox"></div>
+          </div>
+
+          <p id="aiCfgInfo" style="font-size:12px;margin:10px 0 0;color:var(--text-muted)"></p>
+          <div class="row" style="margin-top:10px">
+            <button type="button" class="btn" style="flex:1" onclick="aiSave()">💾 حفظ كل إعدادات الذكاء الاصطناعي</button>
+            <button type="button" id="aiTestBtn" class="btn btn-warning" onclick="aiTest()">⚡ تجربة الاتصال (الكل)</button>
+          </div>
         </div>
         <div class="acard owner-only">
           <h4>✈️ ربط تليجرام</h4>
@@ -903,6 +948,6 @@
 
   <button type="button" id="scrollTopBtn" class="scroll-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة للأعلى" aria-label="الأعلى">↑</button>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

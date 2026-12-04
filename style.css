@@ -2154,3 +2154,135 @@ body.dark-mode .ai-mini-btn { color: #c4b5fd; background: rgba(124, 58, 237, 0.2
   color: var(--text-muted);
   word-break: break-all;
 }
+/* ==========================================================================
+   v16 Hybrid Reasoning Edition: Deep Thinking Drawer, Markdown Tables,
+   Code Block Copy Button, Deep Toggle & Dual-Engine Admin Panel
+   ========================================================================== */
+.deep-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: rgba(124, 58, 237, 0.14);
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+}
+.deep-toggle input { accent-color: #7c3aed; width: 15px; height: 15px; margin: 0; }
+.ai-think-box {
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(124, 58, 237, 0.08);
+  border: 1px dashed rgba(124, 58, 237, 0.35);
+  font-size: 12.2px;
+  color: var(--text-secondary);
+}
+.ai-think-box summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: #7c3aed;
+}
+body.dark-mode .ai-think-box summary { color: #c4b5fd; }
+.ai-think-body {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  white-space: pre-wrap;
+  line-height: 1.65;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.ai-provider-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--brand);
+}
+.ai-provider-tag.groq {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--accent);
+}
+.code-wrap {
+  position: relative;
+  margin: 8px 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+.code-wrap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 10px;
+  background: #162033;
+  color: #94a3b8;
+  font-size: 11px;
+  font-family: ui-monospace, 'Cascadia Code', monospace;
+  direction: ltr;
+}
+.code-copy-btn {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  font-family: 'Cairo', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.code-copy-btn:hover { background: var(--brand); border-color: var(--brand); }
+.code-wrap pre {
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+.ai-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 10px 0;
+}
+.ai-md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.8px;
+  background: var(--bg-canvas);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ai-md-table th, .ai-md-table td {
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  text-align: right;
+  vertical-align: top;
+}
+.ai-md-table th {
+  background: var(--bg-subtle);
+  font-weight: 800;
+  color: var(--text-main);
+}
+.ai-subbox {
+  margin-top: 12px;
+  padding: 13px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+}
+.ai-subbox h5 {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}

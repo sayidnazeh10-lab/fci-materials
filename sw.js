@@ -1,10 +1,10 @@
-// FCI-Materials Service Worker (v15 Smart AI & Clean Edition)
-const CACHE_NAME = 'fci-materials-v15';
+// FCI-Materials Service Worker (v16 Hybrid Reasoning Edition)
+const CACHE_NAME = 'fci-materials-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=15',
-  './app.js?v=15',
+  './style.css?v=16',
+  './app.js?v=16',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
