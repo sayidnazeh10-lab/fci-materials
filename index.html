@@ -261,6 +261,17 @@
         <button type="button" class="btn btn-ghost sm" onclick="exportIcs()">📆 تصدير المواعيد للتقويم</button>
       </div>
 
+      <div class="acard" id="officialSchedCard" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <h3 style="margin:0">🏫 الجدول الرسمي للكلية</h3>
+          <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span id="offUpdated" class="tag" hidden></span>
+            <a id="offSrcLink" class="btn btn-ghost sm" href="#" target="_blank" rel="noopener noreferrer" hidden>📄 الجدول الأصلي</a>
+          </span>
+        </div>
+        <div id="officialSchedBox"></div>
+      </div>
+
       <div class="two-col">
         <div class="acard" style="margin-bottom:0">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
@@ -804,6 +815,7 @@
         <div class="agrid">
           <button type="button" class="tile" onclick="openEvents()"><span>📅</span>المواعيد المهمة</button>
           <button type="button" class="tile" onclick="openManage()"><span>🗓</span>جدول المحاضرات</button>
+          <button type="button" class="tile owner-only" onclick="openSchedSource()"><span>🔗</span>رابط الجدول الرسمي</button>
         </div>
         <p style="font-size:12.5px;color:var(--text-muted);margin-top:12px">المواعيد بتظهر للطلاب في الإشعارات 🔔 وفي مخطط المذاكرة. اكتب اسم المادة مطابق لاسمها في الملفات.</p>
       </div>
@@ -973,6 +985,6 @@
 
   <button type="button" id="scrollTopBtn" class="scroll-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة للأعلى" aria-label="الأعلى">↑</button>
 
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

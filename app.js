@@ -339,8 +339,177 @@ function renderScheduleHub(){
       </div>
     </div>`;
   }).join('');
+  renderOfficialSchedule();loadOfficialSchedule();
 }
 function setSchedDay(d){activeSchedDay=d;renderScheduleHub()}
+
+/* ===== الجدول الرسمي للكلية (بيتحدّث تلقائياً من ملف الجدول) ===== */
+var OFFSCHED=ld('fci_offsched',null),offPrefs=ld('fci_off_pref',{}),offLoadedAt=0,offLoading=false;
+function offT(h){h=+h;return h===12?'12 ظ':(h<12?h+' ص':(h-12)+' م')}
+function offPf(){
+  const p=userPath||{},v=offPrefs||{};
+  const lvN=LEVELS.indexOf(p.level)+1;
+  return {
+    track:v.track||p.track||'عام',
+    level:+v.level||lvN||1,
+    dept:v.dept!==undefined?v.dept:((p.dept&&p.dept!=='مشترك')?p.dept:''),
+    group:+v.group||0,
+    section:+v.section||0
+  };
+}
+function offSet(k,val){
+  const pf=offPf();
+  offPrefs={track:pf.track,level:pf.level,dept:pf.dept,group:pf.group,section:pf.section};
+  offPrefs[k]=(k==='track'||k==='dept')?val:(+val||0);
+  if(k==='track'||k==='level'){offPrefs.dept='';offPrefs.group=0;offPrefs.section=0}
+  if(k==='dept'){offPrefs.group=0;offPrefs.section=0}
+  if(k==='group')offPrefs.section=0;
+  sv('fci_off_pref',offPrefs);renderOfficialSchedule();
+}
+async function loadOfficialSchedule(force){
+  if(offLoading||!hasApi())return;
+  if(!force&&Date.now()-offLoadedAt<300000)return;
+  offLoading=true;
+  try{
+    const r=await fetch(API+(API.includes('?')?'&':'?')+'sched=1&_t='+Date.now(),{cache:'no-store'});
+    const j=await r.json();
+    offLoadedAt=Date.now();
+    if(j&&Array.isArray(j.sheets)){
+      const changed=!OFFSCHED||OFFSCHED.updated!==j.updated||(OFFSCHED.sheets||[]).length!==j.sheets.length;
+      if(changed){OFFSCHED=j;sv('fci_offsched',j)}
+    }
+  }catch(e){}
+  offLoading=false;
+  renderOfficialSchedule();
+}
+function offMatch(sh,pf){
+  const B=[],S={};
+  sh.cols.forEach((c,i)=>{
+    if(c.t!==pf.track)return;
+    if(!(c.l===pf.level||(c.l===0&&pf.track==='خاص')))return;
+    if(c.d&&pf.dept&&c.d!==pf.dept)return;
+    if(c.g&&pf.group&&c.g!==pf.group)return;
+    B.push(i);
+    if(!pf.section||!(c.d||c.g)||c.s===pf.section)S[i]=1;
+  });
+  return {B,S};
+}
+function offRange(nums){
+  const a=Array.from(new Set(nums)).sort((x,y)=>x-y),out=[];
+  for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;out.push(j>i?a[i]+'–'+a[j]:''+a[i]);i=j+1}
+  return out.join('، ');
+}
+function renderOfficialSchedule(){
+  const box=$('officialSchedBox');if(!box)return;
+  const data=OFFSCHED;
+  if(!data||!Array.isArray(data.sheets)||!data.sheets.length){
+    box.innerHTML='<p style="text-align:center;color:#888;margin:6px 0">'+(offLoading?'⏳ جاري تحميل الجدول الرسمي...':'الجدول الرسمي لسه مش متاح. هيظهر هنا أول ما الإدارة تربطه.')+'</p>';
+    if($('offUpdated'))$('offUpdated').hidden=true;
+    return;
+  }
+  const pf=offPf(),allCols=[];
+  data.sheets.forEach(s=>s.cols.forEach(c=>allCols.push(c)));
+  const lvls=Array.from(new Set(allCols.filter(c=>c.t===pf.track&&c.l>0).map(c=>c.l))).sort();
+  if(lvls.length&&lvls.indexOf(pf.level)<0)pf.level=lvls[0];
+  const atLevel=allCols.filter(c=>c.t===pf.track&&c.l===pf.level);
+  const depts=Array.from(new Set(atLevel.map(c=>c.d).filter(Boolean)));
+  if(depts.length&&depts.indexOf(pf.dept)<0){pf.hintDept=pf.dept;pf.dept=''}
+  if(!depts.length)pf.dept='';
+  const atDept=atLevel.filter(c=>!c.d||!pf.dept||c.d===pf.dept);
+  const groups=Array.from(new Set(atDept.map(c=>c.g).filter(Boolean))).sort((a,b)=>a-b);
+  if(groups.length&&groups.indexOf(pf.group)<0)pf.group=0;
+  if(!groups.length)pf.group=0;
+  const atGroup=atDept.filter(c=>!c.g||!pf.group||c.g===pf.group);
+  const secs=Array.from(new Set(atGroup.filter(c=>c.d||c.g).map(c=>c.s).filter(Boolean))).sort((a,b)=>a-b);
+  if(secs.indexOf(pf.section)<0)pf.section=0;
+
+  const sel=(k,label,opts,cur)=>`<label style="display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--text-muted)">${label}<select class="form-select" onchange="offSet('${k}',this.value)">${opts.map(o=>`<option value="${esc(o[0])}"${String(o[0])===String(cur)?' selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+  let ctl=sel('track','النظام',[['عام','عام'],['خاص','برامج خاصة (ساعات معتمدة)']],pf.track);
+  ctl+=sel('level','الفرقة',(lvls.length?lvls:[1,2,3,4]).map(n=>[n,LEVELS[n-1]||('المستوى '+n)]),pf.level);
+  if(depts.length)ctl+=sel('dept',pf.track==='خاص'?'البرنامج':'القسم',[['','— اختار —']].concat(depts.map(d=>[d,d])),pf.dept);
+  if(groups.length)ctl+=sel('group','المجموعة',[[0,'— اختار —']].concat(groups.map(g=>[g,'مجموعة '+g])),pf.group);
+  if(secs.length)ctl+=sel('section','السكشن',[[0,'كل السكاشن']].concat(secs.map(s=>[s,'سكشن '+s])),pf.section);
+
+  const td=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][new Date().getDay()];
+  const pills=['all'].concat(DAYS).map(d=>`<button type="button" class="pill-btn ${activeSchedDay===d?'active':''}" onclick="setSchedDay('${d}')">${d==='all'?'كل الأيام':d}${d===td?' (النهاردة)':''}</button>`).join('');
+
+  let body='';
+  if(depts.length&&!pf.dept){
+    body='<p style="text-align:center;color:#888">اختار '+(pf.track==='خاص'?'البرنامج':'القسم')+' عشان يظهرلك جدولك.'+(pf.hintDept?'<br><small>('+esc(pf.hintDept)+' مش موجود في الجدول الرسمي الحالي)</small>':'')+'</p>';
+  }else if(groups.length&&!pf.group){
+    body='<p style="text-align:center;color:#888">اختار رقم مجموعتك عشان يظهرلك جدولك.</p>';
+  }else if(!atLevel.length){
+    body='<p style="text-align:center;color:#888">مفيش جدول لالفرقة دي في الملف الرسمي حالياً.</p>';
+  }else{
+    const list=[];
+    data.sheets.forEach(sh=>{
+      const m=offMatch(sh,pf);if(!m.B.length)return;
+      const grad=/التخرج/.test(sh.n||'');
+      sh.ev.forEach(r=>{
+        let hit=false;for(let i=r[3];i<=r[4];i++){if(m.S[i]){hit=true;break}}
+        if(!hit)return;
+        const cov=[];for(let i=r[3];i<=r[4];i++){if(m.B.indexOf(i)>-1)cov.push(i)}
+        const full=cov.length>=m.B.length;
+        const secNums=cov.map(i=>sh.cols[i]).filter(c=>c.d||c.g).map(c=>c.s);
+        const kind=r[5]==='L'?'معمل':(r[5]==='X'?'تمارين / سكشن':(full?'محاضرة':'سكشن'));
+        let scope='';
+        if(grad)scope='🎓 دواعي التخرج';
+        else if(!full&&secNums.length)scope=(secNums.length>1?'سكاشن ':'سكشن ')+offRange(secNums);
+        list.push({d:r[0],s:r[1],e:r[2],kind:kind,lab:r[5]==='L',online:!!r[6],scope:scope,t:sh.T[r[7]]||''});
+      });
+    });
+    list.sort((a,b)=>a.d-b.d||a.s-b.s);
+    const shown=list.filter(x=>activeSchedDay==='all'||DAYS[x.d]===activeSchedDay);
+    body=shown.length?shown.map(x=>{
+      const lines=String(x.t).split('\n'),head=lines.shift();
+      return `<div class="ev"><div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:3px">
+          <span class="tag">${esc(DAYS[x.d])}</span>
+          <b style="color:var(--accent-color)">${offT(x.s)} - ${offT(x.e)}</b>
+          <span class="badge-soft ${x.kind==='محاضرة'?'badge-lec':'badge-lab'}">${esc(x.kind)}</span>
+          ${x.online?'<span class="badge-soft badge-lec">🌐 أونلاين</span>':''}
+          ${x.scope?'<span class="tag">'+esc(x.scope)+'</span>':''}
+        </div>
+        <b>${esc(head)}</b>${lines.map(l=>'<br><small>'+esc(l)+'</small>').join('')}
+      </div></div>`;
+    }).join(''):'<p style="text-align:center;color:#888">'+(activeSchedDay==='all'?'مفيش محاضرات أو سكاشن في الجدول الرسمي لاختياراتك.':'مفيش محاضرات أو سكاشن في اليوم ده.')+'</p>';
+  }
+  box.innerHTML=`<div class="form-grid" style="margin-bottom:10px">${ctl}</div><div class="pill-bar" style="margin-bottom:10px">${pills}</div>${body}`;
+  const up=$('offUpdated');
+  if(up){
+    if(data.updated){up.hidden=false;up.textContent='آخر تحديث: '+new Date(+data.updated).toLocaleDateString('ar-EG',{day:'numeric',month:'long'})}
+    else up.hidden=true;
+  }
+  const src=$('offSrcLink');
+  if(src){if(data.id){src.hidden=false;src.href='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(data.id)+'/edit'}else src.hidden=true}
+}
+
+/* ===== أداة المالك: رابط الجدول الرسمي ===== */
+async function openSchedSource(){
+  try{
+    const s=(await api('schedget')).sch||{};
+    const when=s.at?new Date(+s.at).toLocaleString('ar-EG'):'لسه متزامنش';
+    tool(`<h3>🔗 رابط الجدول الرسمي</h3>
+      <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 8px">ألصق رابط ملف الجدول (Excel على درايف أو Google Sheet). لازم يكون متاح للعرض لأي حد معاه الرابط. الموقع بيفحص الملف أوتوماتيك مع المزامنة التلقائية، ولو اتغيّر بيتحدّث لوحده.</p>
+      <input type="url" id="schUrl" class="form-input" dir="ltr" value="${esc(s.url||'')}" placeholder="https://docs.google.com/spreadsheets/d/...">
+      <div class="row" style="margin-top:8px;gap:8px">
+        <button type="button" class="btn" onclick="schedSave()">💾 حفظ ومزامنة</button>
+        ${s.url?'<button type="button" class="btn btn-ghost" onclick="schedSyncNow()">🔄 مزامنة دلوقتي</button>':''}
+      </div>
+      ${s.url?`<div style="margin-top:12px;font-size:12.5px"><b>${esc(s.name||'')}</b><br>آخر مزامنة: ${esc(when)}${s.err?`<br><span style="color:var(--danger-color)">⚠️ ${esc(s.err)}</span>`:''}</div>
+      ${(s.sheets||[]).length?'<div style="margin-top:8px;font-size:12.5px">'+s.sheets.map(x=>'• '+esc(x.n)+' — '+x.events+' محاضرة/سكشن').join('<br>')+'</div>':''}`:''}`);
+  }catch(e){toast(e.message||'خطأ',1)}
+}
+function schedSave(){
+  const u=($('schUrl').value||'').trim();
+  if(!u){toast('ألصق رابط الجدول الأول',1);return}
+  toast('جاري قراءة الجدول...');
+  act('schedset',{url:u}).then(ok=>{if(ok){loadOfficialSchedule(true);openSchedSource()}});
+}
+function schedSyncNow(){
+  toast('جاري المزامنة...');
+  act('schedsync',{}).then(ok=>{if(ok){loadOfficialSchedule(true);openSchedSource()}});
+}
 $('customSchedForm').addEventListener('submit',e=>{
   e.preventDefault();
   customSched.push({
@@ -720,7 +889,7 @@ function openEdit(id){
   $('editId').value=id;$('editSubject').value=m.subject;$('editTitle').value=m.title;$('editLink').value=m.viewLink;$('editWeek').value=m.week||'عام';$('editType').value=m.type;$('editTrack').value=m.track;$('editDept').value=m.dept;$('editLevel').value=m.level;$('editSem').value=m.semester;$('editTags').value=m.tags||'';$('editDoctor').value=m.doctor||'';$('editDeadline').value=m.deadline||'';$('editModal').style.display='flex';
 }
 function exportBackup(){
-  const b=new Blob([JSON.stringify({db:getDB(),reports:getReps(),ann:ld('fci_ann','')},null,1)],{type:'application/json'});
+  const b=new Blob([JSON.stringify({db:getDB().map(i=>{const o=Object.assign({},i);delete o._rawSubject;return o}),reports:getReps(),ann:ld('fci_ann','')},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='fci-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href);
 }
 function renderReports(){
