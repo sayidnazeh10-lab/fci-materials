@@ -484,6 +484,96 @@ function renderOfficialSchedule(){
   if(src){if(data.id){src.hidden=false;src.href='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(data.id)+'/edit'}else src.hidden=true}
 }
 
+
+/* ===== الذكاء: مصادر من ملفات الموقع ===== */
+function aiSrcHtml(m){
+  if(m.err||!m.sources||!m.sources.length)return '';
+  return '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><small>📚 المصادر:</small>'+m.sources.map(s=>`<button type="button" class="pill-btn" onclick="openReader('${esc(s.id)}')" title="${esc(s.subject||'')} • ${esc(s.type||'')}">${esc(s.title)}</button>`).join('')+'</div>';
+}
+function aiHint(){const p=userPath||{};return {track:p.track||'',dept:p.dept||'',level:p.level||''}}
+
+/* ===== لوحة المالك: تقرير الأسبوع الذكي ===== */
+async function openAiInsight(force){
+  tool('<h3>🧠 تقرير الأسبوع الذكي</h3><p style="text-align:center;color:#888">⏳ بيحلل بيانات الموقع والطلبات... (ممكن ياخد 10-20 ثانية)</p>');
+  try{renderAiInsight(await api('aiinsight',{force:!!force}))}
+  catch(e){tool('<h3>🧠 تقرير الأسبوع الذكي</h3><p style="color:var(--danger-color)">⚠️ '+esc(e.message||'تعذر إنشاء التقرير')+'</p><button type="button" class="btn btn-ghost sm" onclick="openAiInsight(true)">🔄 جرّب تاني</button>')}
+}
+function renderAiInsight(j){
+  const r=j.report||{},m=j.metrics||{};
+  const go={'الطلبات':'openReqList()','المساهمات':'openContribs()','الروابط':'openHealth()','المحتوى':'openGaps()','التنظيف':'openCleaner()','الجدول':'openSchedSource()'};
+  const trend=m.visitsPrev7?Math.round((m.visitsLast7-m.visitsPrev7)/m.visitsPrev7*100):null;
+  const kpi=(ic,v,l)=>`<div style="flex:1;min-width:92px;background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;padding:8px;text-align:center"><div style="font-size:18px">${ic}</div><b style="font-size:17px">${esc(v)}</b><br><small>${esc(l)}</small></div>`;
+  const list=(t,arr,ic)=>arr&&arr.length?`<h4 style="margin:12px 0 4px">${t}</h4>`+arr.map(x=>`<div style="font-size:13.5px;line-height:1.7">${ic} ${esc(x)}</div>`).join(''):'';
+  const acts=(r.actions||[]).map(a=>`<div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;padding:9px 11px;margin-bottom:7px">
+      <b>🎯 ${esc(a.title)}</b>${a.why?'<br><small>'+esc(a.why)+'</small>':''}
+      ${go[a.where]?`<div style="margin-top:6px"><button type="button" class="btn btn-ghost sm" onclick="${go[a.where]}">افتح: ${esc(a.where)}</button></div>`:''}</div>`).join('');
+  const themes=(r.themes||[]).length?'<h4 style="margin:12px 0 4px">🗣 اللي الطلاب بيطلبوه</h4>'+r.themes.map(t=>`<div style="font-size:13.5px;line-height:1.7">• <b>${esc(t.theme)}</b>${t.count?' ('+t.count+')':''}${t.example?' — <small>'+esc(t.example)+'</small>':''}</div>`).join(''):'';
+  const msgId='aiInsMsg';
+  window._aiInsMsg=r.groupMsg||'';
+  tool(`<h3>🧠 تقرير الأسبوع الذكي</h3>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+      ${kpi('📁',m.files||0,'ملف')}${kpi('🆕',m.newThisWeek||0,'جديد الأسبوع')}
+      ${kpi('👁',m.visitsLast7||0,'زيارات 7 أيام'+(trend===null?'':' ('+(trend>0?'+':'')+trend+'%)'))}
+      ${kpi('📥',m.openRequests||0,'طلبات مفتوحة')}${kpi('📬',m.pendingContribs||0,'مساهمات')}
+      ${kpi('🔗',m.brokenLinks||0,'روابط بايظة')}${kpi('🤖',(m.aiUsedToday||0)+'/'+(m.aiLimit||0),'AI النهاردة')}
+    </div>
+    ${r.summary?`<div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px;line-height:1.8">${esc(r.summary)}</div>`:''}
+    ${list('✅ نقاط قوة',r.wins,'✔️')}${list('⚠️ محتاج انتباه',r.risks,'•')}
+    ${acts?'<h4 style="margin:12px 0 6px">🎯 الإجراءات المقترحة</h4>'+acts:''}
+    ${themes}
+    ${r.groupMsg?`<h4 style="margin:12px 0 4px">📣 رسالة جاهزة للجروب</h4><div id="${msgId}" style="white-space:pre-wrap;background:var(--bg-surface);border:1px dashed var(--border-strong);border-radius:12px;padding:10px;font-size:13.5px;line-height:1.8">${esc(r.groupMsg)}</div>
+      <button type="button" class="btn btn-ghost sm" style="margin-top:6px" onclick="copyText(window._aiInsMsg)">📋 نسخ الرسالة</button>`:''}
+    <div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="btn btn-ghost sm" onclick="openAiInsight(true)">🔄 تقرير جديد</button>
+      <small style="color:var(--text-muted)">${j.cached?'(من كاش النهاردة) ':''}${j.model?esc(j.model)+' • ':''}${j.at?new Date(+j.at).toLocaleString('ar-EG'):''}</small>
+    </div>`);
+}
+
+/* ===== لوحة المالك: تنظيف المحتوى ===== */
+function cleanerScan(db,now){
+  const did=u=>{const m=/\/d\/([\w-]{15,})|[?&]id=([\w-]{15,})|\/folders\/([\w-]{15,})/.exec(String(u||''));return m?(m[1]||m[2]||m[3]):String(u||'').trim()};
+  const nz=s=>String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0600-\u06FFa-z0-9]+/g,'');
+  const sc=i=>(i.views||0)+(i.downloads||0)*2+(i.likes||0)*2;
+  const pathOf=i=>[i.track,i.dept,i.level,i.semester].join('|');
+  const used={},groups=[];
+  const mk=(title,list)=>{list.sort((a,b)=>sc(b)-sc(a)||(a.timestamp||0)-(b.timestamp||0));groups.push({title,keep:list[0],extra:list.slice(1)});list.forEach(i=>{used[i.id]=1})};
+  const L={};
+  db.forEach(i=>{const d=did(i.viewLink);if(d){const k=pathOf(i)+'#'+d;(L[k]=L[k]||[]).push(i)}});
+  Object.keys(L).forEach(k=>{if(L[k].length>1)mk('نفس الرابط متكرر في نفس المسار',L[k])});
+  const T={};
+  db.forEach(i=>{if(used[i.id])return;const t=nz(i.title);if(t.length<4)return;const k=pathOf(i)+'#'+nz(i.subject)+'#'+i.type+'#'+t;(T[k]=T[k]||[]).push(i)});
+  Object.keys(T).forEach(k=>{if(T[k].length>1)mk('نفس العنوان والنوع في نفس المادة',T[k])});
+  const weak=db.filter(i=>{const t=String(i.title||'').trim();return t.length<3||/^(new folder|untitled|document|copy of|بدون عنوان|ملف جديد)(\s|\d|$)/i.test(t)});
+  const stale=db.filter(i=>!used[i.id]&&!(i.views||0)&&!(i.downloads||0)&&now-(+i.timestamp||now)>90*864e5);
+  return {groups,weak,stale};
+}
+function openCleaner(){
+  const r=cleanerScan(getDB(),Date.now());
+  const row=(i,chk)=>`<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer"><input type="checkbox" class="cl-ck" value="${esc(i.id)}"${chk?' checked':''}><span><b>${esc(i.title)}</b><br><small>${esc(i.subject)} • ${esc(i.type)} • ${esc(i.level)} • 👁 ${i.views||0} ⬇ ${i.downloads||0}${i.hidden?' • 🙈 مخفي':''}</small></span></label>`;
+  const dupHtml=r.groups.slice(0,40).map(g=>`<div class="acard" style="margin-bottom:8px"><b>${esc(g.title)}</b><br><small>✅ هيتساب: ${esc(g.keep.title)} (👁 ${g.keep.views||0})</small>${g.extra.map(i=>row(i,true)).join('')}</div>`).join('');
+  const total=r.groups.reduce((a,g)=>a+g.extra.length,0);
+  tool(`<h3>🧹 تنظيف المحتوى</h3>
+    <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 8px">أي حاجة بتنقلها بتروح <b>سلة المحذوفات</b> وتقدر ترجّعها. الملفات المكررة متعلّم عليها تلقائياً، والباقي اختياري.</p>
+    <h4>🔁 ملفات مكررة (${total} زيادة في ${r.groups.length} مجموعة)</h4>
+    ${dupHtml||'<p>مفيش ملفات مكررة ✅</p>'}${r.groups.length>40?'<small>… وفيه مجموعات تانية، نظّف دول وافتح الأداة تاني.</small>':''}
+    ${r.weak.length?`<h4>🏷 عناوين مش واضحة (${r.weak.length})</h4>${r.weak.slice(0,30).map(i=>row(i,false)).join('')}`:''}
+    ${r.stale.length?`<h4>💤 محدش فتحها من 90 يوم (${r.stale.length})</h4><small>قرار ليك: ممكن تكون مش محتاجة.</small>${r.stale.slice(0,40).map(i=>row(i,false)).join('')}`:''}
+    <div style="position:sticky;bottom:0;background:var(--bg-card,var(--bg-surface));padding:10px 0;margin-top:10px">
+      <button type="button" class="btn btn-danger" style="width:100%" onclick="cleanerRun()">🗑 انقل المحدد لسلة المحذوفات</button>
+    </div>`);
+}
+async function cleanerRun(){
+  const ids=Array.from(document.querySelectorAll('.cl-ck:checked')).map(x=>x.value);
+  if(!ids.length)return toast('اختار ملفات الأول',1);
+  if(!(await askConfirm('هتنقل '+ids.length+' ملف لسلة المحذوفات (تقدر ترجّعهم). نكمل؟')))return;
+  let done=0;
+  for(let i=0;i<ids.length;i+=300){
+    const ok=await act('bulkdel',{ids:ids.slice(i,i+300)});
+    if(!ok)break;done+=Math.min(300,ids.length-i);
+  }
+  if(done){closeModal('toolModal');toast('🧹 اتنضّف '+done+' ملف')}
+}
+
 /* ===== أداة المالك: رابط الجدول الرسمي ===== */
 async function openSchedSource(){
   try{
@@ -2560,11 +2650,12 @@ function renderAiChatThread(){
     const thinkHtml=(!m.err&&m.thought)?`<details class="ai-think-box"><summary>🧠 خطوات التفكير العميق (اضغط للعرض)</summary><div class="ai-think-body">${esc(m.thought)}</div></details>`:'';
     return `<div class="chat-bubble ai${m.err?' err':''}">
       <div class="chat-bubble-head">
-        <span>${provBadge}<b>${esc(m.model||'AI')}</b>${m.fileAttached?(' • 📄 قرأ '+(m.fileKind?esc(m.fileKind):'الملف')):''}</span>
+        <span>${provBadge}<b>${esc(m.model||'AI')}</b>${m.fileAttached?(' • 📄 قرأ '+(m.fileKind?esc(m.fileKind):'الملف')):((m.sources&&m.sources.length)?' • 📚 من ملفات الموقع':'')}</span>
         ${!m.err?`<div style="display:flex;gap:5px"><button type="button" class="pill-btn" onclick="copyText(_aiChatHistory[${idx}].text)">📋 نسخ</button><button type="button" class="pill-btn" onclick="saveAiTextToNotes(_aiChatHistory[${idx}].text,'شرح AI')">📝 حفظ</button></div>`:''}
       </div>
       ${thinkHtml}
       <div>${m.err?esc(m.text):formatAiText(m.text)}</div>
+      ${aiSrcHtml(m)}
     </div>`;
   }).join('');
   box.scrollTop=box.scrollHeight;
@@ -2601,9 +2692,11 @@ async function askAiTutor(){
       mode:$('aiTutorMode').value,
       deep,
       history:histForApi,
-      upload:upPayload
+      upload:upPayload,
+      ground:!fid&&!up&&!!($('aiGroundToggle')&&$('aiGroundToggle').checked),
+      hint:aiHint()
     });
-    _aiChatHistory.push({role:'model',text:j.answer||'',thought:j.thought||'',model:j.model||AI_MODEL,provider:j.provider||'',fileAttached:!!j.fileAttached,fileKind:j.fileKind||''});
+    _aiChatHistory.push({role:'model',text:j.answer||'',thought:j.thought||'',model:j.model||AI_MODEL,provider:j.provider||'',fileAttached:!!j.fileAttached,fileKind:j.fileKind||'',sources:j.sources||[]});
     if(j.fileNote)toast('ℹ️ '+j.fileNote);
   }catch(e){
     _aiChatHistory.push({role:'model',text:'⚠️ '+(e.message||'تعذر الاتصال بالذكاء الاصطناعي'),err:true,model:'تنبيه'});
@@ -2844,18 +2937,20 @@ async function generateAiQuiz(){
   const upPayload=serializeAiUpload(_aiUploads.quiz);
   const text=$('aiQuizText').value.trim();
   const subj=$('aiQuizSubj').value.trim();
-  if(!fileId&&!upPayload&&text.length<12)return toast('اختار ملف محاضرة أو ارفع ملف من جهازك أو الصق الموضوع (12 حرف على الأقل)',1);
+  const ground=!!($('aiQuizGround')&&$('aiQuizGround').checked);
+  if(!fileId&&!upPayload&&text.length<12&&!(ground&&subj.length>=2))return toast('اختار ملف محاضرة أو ارفع ملف من جهازك أو الصق الموضوع (12 حرف على الأقل) — أو اكتب اسم المادة وفعّل "امتحان شامل"',1);
   const btn=$('aiQuizGenBtn');
   btn.disabled=true;btn.textContent='⏳ بيقرأ الملف ويجهّز أسئلة الاختبار...';
   try{
     const j=await api('aiquiz',{
-      fileId,upload:upPayload,text,subject:subj,
+      fileId,upload:upPayload,text,subject:subj,ground,hint:aiHint(),
       count:+$('aiQuizCount').value||5,
       diff:$('aiQuizDiff').value
     });
     _lastGeneratedQuiz=j.quiz;
     startQuizRunner(j.quiz,isAdmin);
     if(j.cached)toast('⚡ تم فتح الاختبار من الكاش المشترك (0 رصيد)');
+    if(j.sources&&j.sources.length)toast('📚 الامتحان متعمل من: '+j.sources.map(s=>s.title).join(' + '));
   }catch(e){
     toast(e.message||'تعذر توليد الاختبار',1);
   }finally{

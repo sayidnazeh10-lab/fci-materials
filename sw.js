@@ -1,10 +1,10 @@
-// FCI-Materials Service Worker (v19 Official Schedule Edition)
-const CACHE_NAME = 'fci-materials-v19';
+// FCI-Materials Service Worker (v20 Smart AI + Owner Tools Edition)
+const CACHE_NAME = 'fci-materials-v20';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=17',
-  './app.js?v=19',
+  './style.css?v=18',
+  './app.js?v=20',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',

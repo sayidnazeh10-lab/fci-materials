@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Markazi+Text:wght@500;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <div id="bg" aria-hidden="true"><div class="bg-dots"></div></div>
@@ -261,7 +261,7 @@
         <button type="button" class="btn btn-ghost sm" onclick="exportIcs()">📆 تصدير المواعيد للتقويم</button>
       </div>
 
-      <div class="acard" id="officialSchedCard" style="margin-bottom:14px">
+      <div class="acard" style="margin-bottom:14px">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
           <h3 style="margin:0">🏫 الجدول الرسمي للكلية</h3>
           <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -547,6 +547,7 @@
             <button type="button" class="chat-qchip" onclick="useAiQuickChip('إيه أهم أسئلة الامتحان اللي ممكن تيجي في الجزء ده بإجاباتها؟')">🎯 أسئلة متوقعة</button>
           </div>
 
+          <label style="display:flex;gap:7px;align-items:center;font-size:12.5px;margin:0 0 6px;cursor:pointer" title="لو مفيش ملف مختار، الذكاء بيدوّر في ملفات المادة على الموقع ويجاوب منها ويعرضلك المصادر"><input type="checkbox" id="aiGroundToggle" checked> 📚 اعتمد على ملفات الموقع (بيجاوب من ملفات المادة نفسها ويعرضلك المصادر)</label>
           <textarea id="aiTutorPrompt" rows="3" class="form-input" placeholder="اكتب سؤالك هنا (أو اضغط Ctrl+Enter للإرسال)..."></textarea>
           <div class="row" style="margin-top:8px">
             <button type="button" id="aiTutorSendBtn" class="btn" style="flex:1" onclick="askAiTutor()">✨ إرسال للذكاء الاصطناعي</button>
@@ -656,7 +657,8 @@
               </select>
             </div>
             <textarea id="aiQuizText" rows="4" class="form-input" style="margin-top:8px" placeholder="أو الصق نص المحاضرة أو اكتب الموضوعات اللي عايز تمتحن فيها..."></textarea>
-            <button type="button" id="aiQuizGenBtn" class="btn btn-warning" style="width:100%;margin-top:10px" onclick="generateAiQuiz()">⚡ ولّد الاختبار وابدأ الآن</button>
+            <label style="display:flex;gap:7px;align-items:center;font-size:12.5px;margin-top:10px;cursor:pointer"><input type="checkbox" id="aiQuizGround"> 🎯 امتحان شامل على المادة كلها (من أكتر من ملف على الموقع) — اكتب اسم المادة فوق</label>
+          <button type="button" id="aiQuizGenBtn" class="btn btn-warning" style="width:100%;margin-top:10px" onclick="generateAiQuiz()">⚡ ولّد الاختبار وابدأ الآن</button>
           </div>
         </div>
       </div>
@@ -715,6 +717,8 @@
           <button type="button" class="tile" onclick="adminTab('add')"><span>➕</span>إضافة ملف</button>
           <button type="button" class="tile" onclick="openShareMsg()"><span>📣</span>رسالة للجروب</button>
           <button type="button" class="tile" onclick="openGaps()"><span>🕳</span>المحتوى الناقص</button>
+          <button type="button" class="tile owner-only" onclick="openAiInsight()"><span>🧠</span>تقرير الأسبوع الذكي</button>
+          <button type="button" class="tile" onclick="openCleaner()"><span>🧹</span>تنظيف المحتوى</button>
           <button type="button" class="tile" onclick="openDash()"><span>📈</span>إحصائيات</button>
           <button type="button" class="tile" onclick="exportCsv()"><span>📤</span>تصدير CSV</button>
           <button type="button" class="tile" onclick="openQrModal()"><span>📱</span>QR للموقع</button>
@@ -985,6 +989,6 @@
 
   <button type="button" id="scrollTopBtn" class="scroll-top-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة للأعلى" aria-label="الأعلى">↑</button>
 
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
