@@ -14,7 +14,7 @@ function todayRender(){
   let box=$('todayBox');
   if(!box){
     box=document.createElement('details');box.id='todayBox';box.className='acard';
-    box.open=ld('fci_today_open',true);
+    box.open=ld('fci_today_open',false);
     box.addEventListener('toggle',()=>sv('fci_today_open',box.open));
     $('studentFlow').prepend(box);
   }
@@ -26,8 +26,8 @@ function todayRender(){
   const h=sec('محاضرات النهاردة',lec,x=>`<b>${esc(x.subject)}</b><small>${esc(x.time)}، ${esc(x.place)}</small>`)
     +sec('مواعيد قربت',soon,x=>`<b>${esc(x.t)}</b><small>${x.k<=1?'النهاردة':x.k===2?'بكرة':'بعد '+(x.k-1)+' أيام'}</small>`)
     +sec('مهامك المفتوحة',tasks,x=>`<b>${esc(x.title)}</b><small>${esc(x.date)}</small>`);
-  box.hidden=isAdmin;
-  box.innerHTML=`<summary>يومك: ${day}</summary>${h||'<p>مفيش حاجة مسجلة عليك. ضيف مواعيدك ومهامك وهتظهر هنا.</p>'}<div class="row" style="margin-top:10px"><button class="btn sm" onclick="switchMainView('scheduleView')">جدولي</button><button class="btn btn-ghost sm" onclick="switchMainView('studyView')">مهامي</button><button class="btn btn-ghost sm" onclick="openSync()">نسخة من بياناتي</button><button class="btn btn-warning sm" onclick="planMyDay()">رتّب يومي بالذكاء</button></div>`;
+  box.hidden=isAdmin||!h;
+  box.innerHTML=`<summary>يومك: ${day} (${lec.length+soon.length+tasks.length})</summary>${h||'<p>مفيش حاجة مسجلة عليك. ضيف مواعيدك ومهامك وهتظهر هنا.</p>'}<div class="row" style="margin-top:10px"><button class="btn sm" onclick="switchMainView('scheduleView')">جدولي</button><button class="btn btn-ghost sm" onclick="switchMainView('studyView')">مهامي</button><button class="btn btn-ghost sm" onclick="openSync()">نسخة من بياناتي</button><button class="btn btn-warning sm" onclick="planMyDay()">رتّب يومي بالذكاء</button></div>`;
 }
 
 const _switch=switchMainView;
@@ -174,7 +174,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 function subjBar(){
   let bar=$('subjBar');
   if(!bar){
-    bar=document.createElement('div');bar.id='subjBar';bar.className='pill-bar';$('cards').before(bar);
+    bar=document.createElement('div');bar.id='subjBar';bar.className='pill-bar';$('semProg').before(bar);
     bar.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;activeSub=b.dataset.sub||null;activeType=null;render()});
   }
   const x=bar.scrollLeft;
@@ -191,3 +191,18 @@ render=()=>{
   subjBar();
   $('resultsStep').classList.toggle('sub-focus',$('cards').classList.contains('single-tab'));
 };
+
+/* ===== واجهة أنضف للموبايل ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#resultsStep>h2,#resultsStep>p{display:none}
+#todayBox:not([open]){padding:10px 16px}
+@media (max-width:680px){
+.header-inner{flex-wrap:nowrap}.brand-text{display:none}
+.header-actions{flex-wrap:nowrap;gap:5px}.header-actions .icon-link,.header-actions .search-trigger{width:36px;height:36px}
+.filters{flex-direction:row}.filters .form-input{flex:1 1 100%;min-width:0}.filters .form-select{flex:1;width:auto;min-width:0}
+.qfilter-bar{flex-wrap:nowrap;overflow-x:auto}.qf-pill{flex:0 0 auto}
+.chosen-level-bar.hero-bar{flex-direction:row;align-items:center;font-size:12px;padding:8px 10px}
+}
+</style>`);
+const _menu=openMenu;
+openMenu=()=>{_menu();document.querySelectorAll('#toolBody .menu-btn').forEach(x=>{const a=x.getAttribute('onclick')||'';if(a.includes('switchMainView'))x.remove();else if(a==='openSync()')x.lastChild.textContent='نسخة احتياطية من بياناتي'})};

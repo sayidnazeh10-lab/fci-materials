@@ -184,13 +184,7 @@
           </button>
         </div>
 
-        <div class="quick-strip">
-          <button type="button" class="btn btn-ghost sm" onclick="openGlobalSearch()">🔍 بحث في كل الملفات</button>
-          <button type="button" class="btn btn-ghost sm" onclick="openSaved()">🔖 المحفوظات</button>
-          <button type="button" class="btn btn-ghost sm" onclick="openContribute()">➕ ساهم بملف</button>
-          <button type="button" class="btn btn-ghost sm" onclick="switchMainView('aiView');switchAiTab('tutor')">💬 شات المذاكرة AI</button>
-          <button type="button" class="btn btn-ghost sm" onclick="switchMainView('aiView');switchAiTab('flashcards')">🃏 بطاقات المراجعة</button>
-        </div>
+
       </section>
 
       <section id="deptStep" class="drawer-label student-step" hidden>
@@ -279,7 +273,7 @@
           </div>
           <div class="pill-bar" id="schedDayPills"></div>
 
-          <form id="customSchedForm" class="form-grid" style="background:var(--bg-surface);padding:12px;border-radius:12px;border:1px solid var(--border);margin-bottom:14px">
+          <details style="margin-bottom:12px"><summary class="pill-btn" style="display:inline-block;margin-bottom:8px">➕ ضيف موعد خاص بيك</summary><form id="customSchedForm" class="form-grid" style="background:var(--bg-surface);padding:12px;border-radius:12px;border:1px solid var(--border);margin-bottom:14px">
             <input type="text" id="cSchedSubject" class="form-input" required placeholder="اسم المقرر (مثل: البرمجة الشيئية)">
             <select id="cSchedDay" class="form-select">
               <option value="السبت">السبت</option>
@@ -296,7 +290,7 @@
               <option value="سكشن / معمل عملي">سكشن / معمل عملي</option>
             </select>
             <button type="submit" class="btn">➕ أضف لجدولي</button>
-          </form>
+          </form></details>
 
           <div id="unifiedScheduleList"></div>
         </div>
@@ -500,17 +494,8 @@
               <button type="button" class="btn btn-ghost sm" onclick="clearAiChat()">🧹 محادثة جديدة</button>
             </div>
           </div>
-          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 8px">اسأل وكمل حوارك مع الذكاء الاصطناعي، أو اختار أي محاضرة من درايف، أو ارفع أي ملف من جهازك (PDF، PowerPoint، Word، Excel، صورة، صوت، كود، Jupyter، ZIP) وهيقرأه ويشرحهولك مباشرة.</p>
-          <div class="ai-formats-bar">
-            <span class="ai-fmt-chip">📕 PDF</span>
-            <span class="ai-fmt-chip">📊 PPTX / Slides</span>
-            <span class="ai-fmt-chip">📘 DOCX / Docs</span>
-            <span class="ai-fmt-chip">📗 XLSX / Sheets</span>
-            <span class="ai-fmt-chip">📸 صور</span>
-            <span class="ai-fmt-chip">💻 أكواد &amp; IPYNB</span>
-            <span class="ai-fmt-chip">🗜️ ZIP &amp; EPUB</span>
-            <span class="ai-fmt-chip">🎙️ صوت/فيديو</span>
-          </div>
+          <p style="font-size:12.5px;color:var(--text-muted);margin:0 0 8px">اسأل، أو اختار محاضرة، أو ارفع ملف أو صورة وهيشرحهولك.</p>
+
 
           <div class="form-grid" style="margin-bottom:10px">
             <input type="text" id="aiTutorSubj" list="dlSubjects" class="form-input" placeholder="اسم المادة (اختياري — مثال: تراكيب البيانات)">
@@ -778,7 +763,7 @@
           <button type="button" class="btn sm" onclick="openSubjects()">📚 إدارة المواد</button>
           <button type="button" class="btn btn-warning sm" onclick="openSmartFixer()">🪄 فحص وتصحيح التصنيف</button>
           <button type="button" class="btn btn-success sm owner-only" onclick="repairAllPaths()">🔧 إصلاح المسارات المخفية</button>
-          <button type="button" class="btn btn-ghost sm" onclick="openDuplicates()">♻️ كشف المكررات</button>
+
         </div>
         <div class="filters" style="margin-top:0">
           <input type="search" id="afSearch" class="form-input" placeholder="🔍 ابحث بالعنوان أو المادة أو الدكتور..." aria-label="بحث في الملفات">
