@@ -103,8 +103,9 @@ document.addEventListener('DOMContentLoaded',()=>{if(userPath.level)loadOfficial
 
 function planMyDay(){
   const info=Array.from($('todayBox').querySelectorAll('h4,.ev')).map(e=>e.innerText).join('\n').slice(0,1500);
-  switchMainView('aiView');switchAiTab('tutor');$('aiGroundToggle').checked=false;
+  switchMainView('aiView');switchAiTab('tutor');const g=$('aiGroundToggle'),old=g.checked;g.checked=false;
   useAiQuickChip('رتّبلي خطة مذاكرة واقعية للنهاردة بمواعيد وراحات، حوالين محاضراتي ومهامي:\n'+(info||'مفيش محاضرات ولا مهام مسجلة'));
+  g.checked=old;
 }
 
 let _pEnd=0;const _pomo=togglePomoTimer;
@@ -113,3 +114,80 @@ setInterval(()=>{if(pomoRunning&&_pEnd){const left=Math.max(0,Math.round((_pEnd-
 
 const _sim=simulateTargetGpa;
 simulateTargetGpa=()=>{_sim();const o=$('targetGpaOutput');o.innerHTML=o.innerHTML.replace(/، لذا يمكنك.*$/,'، يعني مش هينفع في ترم واحد.')};
+
+/* ===== ترقية الذكاء الاصطناعي ===== */
+const AI_MODES={
+  socratic:'وضع المدرّس الخصوصي: اشرح فكرة صغيرة واحدة بس، وبعدها اسألني سؤال واحد واستنى إجابتي. لو رسالتي إجابة على سؤالك قيّمها الأول.\n\nرسالتي: ',
+  grade:'صحّح إجابتي كأنك دكتور المادة: درجة من 10، والصح والغلط والناقص، وبعدين الإجابة النموذجية.\n\n'
+};
+$('aiTutorMode').insertAdjacentHTML('beforeend','<option value="socratic">👨‍🏫 مدرّس خصوصي (يشرح ويسألني)</option><option value="grade">✅ صحّح إجابتي</option>');
+const _api=api;
+api=(a,d={})=>_api(a,a==='aichat'&&AI_MODES[d.mode]?Object.assign({},d,{q:AI_MODES[d.mode]+d.q}):d);
+
+const saved=ld('fci_ai_chat',[]);
+if(Array.isArray(saved))_aiChatHistory=saved;
+const _rchat=renderAiChatThread;
+renderAiChatThread=()=>{
+  _rchat();
+  sv('fci_ai_chat',_aiChatHistory.slice(-20).map(m=>Object.assign({},m,{preview:'',thought:''})));
+  const box=$('aiChatThread'),last=_aiChatHistory[_aiChatHistory.length-1];
+  if(!box||!last||last.role!=='model'||last.err)return;
+  box.insertAdjacentHTML('beforeend','<div class="chat-quick-chips">'+[['simple','💡 بسّطها أكتر'],['ask','👨‍🏫 اسألني فيها'],['cards','🃏 حوّلها بطاقات'],['quiz','🧪 اختبرني'],['speak','🔊 اسمعها']].map(x=>`<button type="button" class="chat-qchip" onclick="aiFollow('${x[0]}')">${x[1]}</button>`).join('')+'</div>');
+  box.scrollTop=box.scrollHeight;
+};
+function aiFollow(k){
+  const last=_aiChatHistory.filter(m=>m.role==='model'&&!m.err).pop();if(!last)return;
+  if(k==='simple')return useAiQuickChip('بسّط آخر شرح أكتر بمثال من الحياة');
+  if(k==='ask'){$('aiTutorMode').value='socratic';return useAiQuickChip('اسألني في اللي شرحته')}
+  if(k==='speak'){
+    if(!window.speechSynthesis)return toast('جهازك مش بيدعم القراءة الصوتية',1);
+    if(speechSynthesis.speaking)return speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(last.text.replace(/```[\s\S]*?```/g,'').replace(/[*#`|]/g,''));u.lang='ar-EG';return speechSynthesis.speak(u);
+  }
+  const cards=k==='cards',p=cards?'aiFc':'aiQuiz';
+  switchAiTab(cards?'flashcards':'quizzes');
+  clearAiUpload(cards?'flashcards':'quiz');
+  $(p+'FileSel').value='';$(p+'Subj').value=$('aiTutorSubj').value;$(p+'Text').value=last.text.slice(0,8000);
+  cards?generateAiFlashcards():generateAiQuiz();
+}
+
+const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(Rec){
+  $('aiTutorSendBtn').insertAdjacentHTML('afterend','<button type="button" class="btn btn-ghost" id="aiMicBtn" onclick="aiVoice()">🎙️ اتكلم</button>');
+}
+let _rec=null;
+function aiVoice(){
+  if(_rec)return _rec.stop();
+  _rec=new Rec();_rec.lang='ar-EG';
+  _rec.onresult=e=>{const t=$('aiTutorPrompt');t.value=(t.value+' '+e.results[0][0].transcript).trim()};
+  _rec.onerror=()=>toast('معرفتش أسمعك، تأكد من إذن المايك',1);
+  _rec.onend=()=>{_rec=null;$('aiMicBtn').textContent='🎙️ اتكلم'};
+  $('aiMicBtn').textContent='⏹ بسمعك...';_rec.start();
+}
+
+/* ===== اختيار مادة: ملفاتها بس ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#subjBar{flex-wrap:nowrap;overflow-x:auto;margin:12px 0 0;padding-bottom:6px}#subjBar .pill-btn{flex:0 0 auto;font-size:13px;padding:7px 15px}
+.sub-focus #semProg,.sub-focus #recentStrip,.sub-focus #upcoming,.sub-focus>p,#cards [data-act="closeType"]{display:none!important}
+#studentFlow:has(#resultsStep.sub-focus:not([hidden])) #todayBox{display:none}
+</style>`);
+function subjBar(){
+  let bar=$('subjBar');
+  if(!bar){
+    bar=document.createElement('div');bar.id='subjBar';bar.className='pill-bar';$('cards').before(bar);
+    bar.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;activeSub=b.dataset.sub||null;activeType=null;render()});
+  }
+  const x=bar.scrollLeft;
+  bar.innerHTML=[''].concat(getPathSubjects()).map(n=>`<button type="button" class="pill-btn${(activeSub||'')===n?' active':''}" data-sub="${esc(n)}">${n?esc(n):'كل المواد'}</button>`).join('');
+  bar.scrollLeft=x;
+}
+const _render=render;
+render=()=>{
+  _render();
+  if(activeSub&&!document.querySelector('#cards .cat-tab.active')){
+    const t=document.querySelector('#cards .cat-tab:not(.empty)');
+    if(t){activeType=t.dataset.s;_render()}
+  }
+  subjBar();
+  $('resultsStep').classList.toggle('sub-focus',$('cards').classList.contains('single-tab'));
+};
