@@ -1,5 +1,5 @@
-const CACHE='fci-materials-v21';
-const CORE=['./','./index.html','./style.css?v=18','./app.js?v=20','./boost.js?v=1','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE='fci-materials-v23';
+const CORE=['./','./index.html','./style.css?v=18','./app.js?v=21','./boost.js?v=2','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
